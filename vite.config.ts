@@ -92,6 +92,13 @@ export default defineConfig({
       "/api": {
         ws: true,
         target: `http://127.0.0.1:${process.env.OMB_PORT || process.env.OGB_PORT || 8799}`,
+        configure: (proxy) => {
+          proxy.on("proxyReq", (proxyReq) => {
+            proxyReq.removeHeader("sec-fetch-site");
+            proxyReq.removeHeader("sec-fetch-dest");
+            proxyReq.removeHeader("sec-fetch-mode");
+          });
+        },
       },
       "/.well-known/obot/environment": {
         target: `http://127.0.0.1:${process.env.OMB_PORT || process.env.OGB_PORT || 8799}`,
