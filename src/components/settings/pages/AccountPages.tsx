@@ -17,7 +17,7 @@ import { UpdatesConsentRow } from "../../UpdatesConsent";
 import { useAccountSummary, useYou } from "../account-summary";
 import { useSettingsShell } from "../settings-shell";
 import { profileLabel } from "../../SidebarProfileMenu";
-import { useOtechLicense } from "@/lib/otech-license";
+import { maskLicenseKey, useOtechLicense } from "@/lib/otech-license";
 
 export function AccountPage() {
   const { ctx, place, go } = useSettingsShell();
@@ -147,7 +147,7 @@ export function PlanPage() {
         <SettingsRows>
           <SettingRow
             title="License Key"
-            subtitle={license.key ? `Active: ${license.key}` : "No active license key"}
+            subtitle={license.key ? `Active: ${maskLicenseKey(license.key)}` : "No active license key"}
           >
             <button
               type="button"

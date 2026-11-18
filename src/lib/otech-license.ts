@@ -282,3 +282,12 @@ export function useOtechLicense() {
     },
   };
 }
+
+export function maskLicenseKey(key: string | null): string {
+  if (!key) return "No active license key";
+  const parts = key.split("-");
+  if (parts.length === 4) {
+    return `${parts[0]}-${parts[1]}-****-${parts[3]}`;
+  }
+  return key.slice(0, 8) + "****" + key.slice(-4);
+}
