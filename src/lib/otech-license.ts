@@ -110,7 +110,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 /**
- * Verifies a key against https://fleet-bromine-86sri60.tmp.now/api/verify
+ * Verifies a key against https://license.smarthings.online/api/verify
  * Falls back to offline keys or 3-day grace period if network unavailable
  */
 export async function verifyLicenseKey(keyToVerify: string): Promise<{ success: boolean; state: OtechLicenseState; message?: string }> {
@@ -121,7 +121,7 @@ export async function verifyLicenseKey(keyToVerify: string): Promise<{ success: 
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 4000);
-    const resp = await fetch(`https://fleet-bromine-86sri60.tmp.now/api/verify?key=${encodeURIComponent(normalizedKey)}`, {
+    const resp = await fetch(`https://license.smarthings.online/api/verify?key=${encodeURIComponent(normalizedKey)}`, {
       signal: controller.signal,
     });
     clearTimeout(timeoutId);
