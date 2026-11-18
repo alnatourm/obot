@@ -5,6 +5,7 @@ import { nextShortcutBot, shortcutBots, shownBotIds } from "@/lib/sidebar-shortc
 import { useShowThreads } from "@/lib/thread-preferences";
 import { useWelcomeViewer, WelcomeGate } from "@/components/onboarding/WelcomeGate";
 import { OtechPlanGate } from "@/components/onboarding/OtechPlanGate";
+import { useOtechLicense } from "@/lib/otech-license";
 import { ObotWelcome } from "@/components/ObotWelcome";
 import { NewBotNameHost } from "@/components/NewBotName";
 import { MemberApps } from "@/components/MemberApps";
@@ -483,6 +484,16 @@ function Application() {
     initAnalytics();
   }, []);
   const viewer = useWelcomeViewer();
+  const { isLocked } = useOtechLicense();
+
+  if (isLocked) {
+    return (
+      <DesktopCapabilitiesProvider>
+        <OtechPlanGate />
+      </DesktopCapabilitiesProvider>
+    );
+  }
+
   return (
     <DesktopCapabilitiesProvider>
       <StoreProvider>
