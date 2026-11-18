@@ -17,7 +17,7 @@ import { maskLicenseKey, type OtechLicenseState, useOtechLicense } from "@/lib/o
 
 const WHATSAPP_PHONE = "962776801240";
 
-export function OtechPlanGate() {
+export function OtechPlanGate({ onUnlocked }: { onUnlocked?: () => void }) {
   const { license, isLocked, activateKey } = useOtechLicense();
   const rawLang = useLanguageChoice();
   const isArabic =
@@ -185,7 +185,10 @@ export function OtechPlanGate() {
             <button
               type="button"
               id="continue-to-workspace-btn"
-              onClick={() => setDismissed(true)}
+              onClick={() => {
+                setDismissed(true);
+                onUnlocked?.();
+              }}
               className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-lg shadow-emerald-600/20"
             >
               <span>{isArabic ? "متابعة إلى مساحة العمل" : "Continue to Workspace"}</span>

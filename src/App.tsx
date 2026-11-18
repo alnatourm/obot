@@ -486,11 +486,12 @@ function Application() {
   }, []);
   const viewer = useWelcomeViewer();
   const { isLocked } = useOtechLicense();
+  const [workspaceReady, setWorkspaceReady] = useState(!isLocked);
 
-  if (isLocked) {
+  if (isLocked || !workspaceReady) {
     return (
       <DesktopCapabilitiesProvider>
-        <OtechPlanGate />
+        <OtechPlanGate onUnlocked={() => setWorkspaceReady(true)} />
       </DesktopCapabilitiesProvider>
     );
   }
