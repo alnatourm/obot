@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export type OtechPlanType = "trial" | "local" | "cloud";
+export type OtechPlanType = "local" | "cloud";
 export type OtechLicenseStatus = "unlicensed" | "active" | "grace_period" | "expired" | "revoked";
 
 export interface OtechLicenseState {
@@ -13,37 +13,12 @@ export interface OtechLicenseState {
   activatedAt?: string;
   expiresAt?: string;
   lastVerifiedAt?: string;
-  isTrial?: boolean;
-  trialStartedAt?: string;
-  trialExpiresAt?: string;
   offlineGraceUntil?: string;
   error?: string;
 }
 
 const STORAGE_KEY = "otech-license-data";
-const TRIAL_HISTORY_KEY = "otech-trial-history";
 const GRACE_PERIOD_MS = 3 * 24 * 60 * 60 * 1000; // 3 days grace period
-const TRIAL_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days trial
-
-// Built-in offline fallback database for known keys & development/offline evaluation
-const OFFLINE_KEYS_DB: Record<string, { plan: OtechPlanType; customer: string; phone: string; shop: string; expiresAt: string; revoked?: boolean }> = {
-  "OTECH-JO-MHT7-7EWK": {
-    plan: "local",
-    customer: "Test otech",
-    phone: "+962776801240",
-    shop: "Amman",
-    expiresAt: "2026-12-17T18:32:41.961Z",
-    revoked: false,
-  },
-  "OTECH-JO-CLD8-5W3X": {
-    plan: "cloud",
-    customer: "شركة الأفق للاستشارات",
-    phone: "+962790001122",
-    shop: "المقر الرئيسي",
-    expiresAt: "2027-12-31T23:59:59.000Z",
-    revoked: true,
-  },
-};
 
 const listeners = new Set<() => void>();
 
@@ -51,51 +26,61 @@ function notify() {
   for (const listener of listeners) listener();
 }
 
-function getStoredLicense(): OtechLicenseState {
+let cachedState: OtechLicenseState | null = null;
+
+export function getStoredLicense(): OtechLicenseState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = typeof localStorage !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
     if (!raw) return { status: "unlicensed", plan: null, key: null };
     const parsed: OtechLicenseState = JSON.parse(raw);
 
-    // Validate expiration for trial
-    if (parsed.isTrial && parsed.trialExpiresAt) {
-      if (new Date(parsed.trialExpiresAt).getTime() < Date.now()) {
-        parsed.status = "expired";
+    if (!parsed.key || parsed.status === "unlicensed") {
+      return { status: "unlicensed", plan: null, key: null };
+    }
+
+    if (parsed.status === "revoked") {
+      return { ...parsed, status: "revoked", plan: null };
+    }
+
+    const now = Date.now();
+
+    if (parsed.expiresAt) {
+      const expTime = new Date(parsed.expiresAt).getTime();
+      if (expTime < now) {
+        return { ...parsed, status: "expired" };
       }
     }
-    // Validate expiration for license
-    else if (parsed.key && parsed.expiresAt) {
-      if (new Date(parsed.expiresAt).getTime() < Date.now()) {
-        parsed.status = "expired";
-      } else if (parsed.lastVerifiedAt) {
-        // Check offline grace period (3 days)
-        const lastVerified = new Date(parsed.lastVerifiedAt).getTime();
-        const now = Date.now();
-        if (now - lastVerified > GRACE_PERIOD_MS) {
-          // If past 3 days and hasn't re-verified
-          parsed.status = "grace_period";
-          parsed.offlineGraceUntil = new Date(lastVerified + GRACE_PERIOD_MS).toISOString();
-        }
+
+    if (parsed.lastVerifiedAt) {
+      const lastVerified = new Date(parsed.lastVerifiedAt).getTime();
+      if (now - lastVerified > GRACE_PERIOD_MS) {
+        return {
+          ...parsed,
+          status: "grace_period",
+          offlineGraceUntil: new Date(lastVerified + GRACE_PERIOD_MS).toISOString(),
+        };
       }
     }
+
     return parsed;
   } catch {
     return { status: "unlicensed", plan: null, key: null };
   }
 }
 
-function saveLicense(state: OtechLicenseState): void {
+export function saveLicense(state: OtechLicenseState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
   } catch (err) {
     console.error("Failed to save license state", err);
   }
+  cachedState = state;
   notify();
 }
 
-let cachedState: OtechLicenseState | null = null;
-
-function getSnapshot(): OtechLicenseState {
+export function getSnapshot(): OtechLicenseState {
   if (!cachedState) {
     cachedState = getStoredLicense();
   }
@@ -109,37 +94,61 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+export function isAppLocked(state: OtechLicenseState): boolean {
+  return (
+    state.status === "unlicensed" ||
+    state.status === "expired" ||
+    state.status === "revoked" ||
+    state.status === "grace_period" ||
+    !state.plan
+  );
+}
+
 /**
  * Verifies a key against https://license.smarthings.online/api/verify
- * Falls back to offline keys or 3-day grace period if network unavailable
+ * If offline/unreachable, checks cached license and allows 3-day grace period, then locks.
  */
-export async function verifyLicenseKey(keyToVerify: string): Promise<{ success: boolean; state: OtechLicenseState; message?: string }> {
+export async function verifyLicenseKey(
+  keyToVerify: string,
+  customFetch?: typeof fetch
+): Promise<{ success: boolean; state: OtechLicenseState; message?: string; reason?: string }> {
   const normalizedKey = keyToVerify.trim().toUpperCase();
+  if (!normalizedKey) {
+    return {
+      success: false,
+      state: { status: "unlicensed", plan: null, key: null },
+      message: "Please enter a license key",
+      reason: "empty",
+    };
+  }
 
-  // Try online verification first
   let onlineResult: any = null;
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 4000);
-    const resp = await fetch(`https://license.smarthings.online/api/verify?key=${encodeURIComponent(normalizedKey)}`, {
-      signal: controller.signal,
-    });
-    clearTimeout(timeoutId);
-    if (resp.ok) {
-      onlineResult = await resp.json();
+  const doFetch = customFetch || (typeof fetch !== "undefined" ? fetch : null);
+
+  if (doFetch) {
+    try {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
+      const resp = await doFetch(
+        `https://license.smarthings.online/api/verify?key=${encodeURIComponent(normalizedKey)}`,
+        controller ? { signal: controller.signal } : {}
+      );
+      if (timeoutId) clearTimeout(timeoutId);
+      if (resp.ok || resp.status === 400 || resp.status === 404) {
+        onlineResult = await resp.json();
+      }
+    } catch (err) {
+      // offline / unreachable
     }
-  } catch (err) {
-    // Network offline or timeout - will fall back to local/grace logic
-    console.warn("Online license verification failed or timed out, trying offline fallback...", err);
   }
 
   const now = new Date();
 
   if (onlineResult) {
-    if (onlineResult.valid) {
+    if (onlineResult.valid === true) {
       const newState: OtechLicenseState = {
         status: "active",
-        plan: onlineResult.plan || "local",
+        plan: onlineResult.plan === "cloud" ? "cloud" : "local",
         key: normalizedKey,
         customer: onlineResult.customer,
         phone: onlineResult.phone,
@@ -147,179 +156,128 @@ export async function verifyLicenseKey(keyToVerify: string): Promise<{ success: 
         activatedAt: now.toISOString(),
         expiresAt: onlineResult.expiresAt,
         lastVerifiedAt: now.toISOString(),
-        isTrial: false,
       };
-      cachedState = newState;
       saveLicense(newState);
       return { success: true, state: newState };
-    } else if (onlineResult.reason === "expired") {
+    }
+
+    if (onlineResult.reason === "revoked") {
+      const revokedState: OtechLicenseState = {
+        status: "revoked",
+        plan: null,
+        key: normalizedKey,
+        lastVerifiedAt: now.toISOString(),
+        error: onlineResult.error || "License key has been revoked",
+      };
+      saveLicense(revokedState);
+      return {
+        success: false,
+        state: revokedState,
+        message: onlineResult.error || "License key has been revoked",
+        reason: "revoked",
+      };
+    }
+
+    if (onlineResult.reason === "expired") {
       const expiredState: OtechLicenseState = {
         status: "expired",
-        plan: onlineResult.plan || "local",
+        plan: onlineResult.plan === "cloud" ? "cloud" : "local",
         key: normalizedKey,
         customer: onlineResult.customer,
         phone: onlineResult.phone,
         expiresAt: onlineResult.expiresAt,
         lastVerifiedAt: now.toISOString(),
-        isTrial: false,
+        error: onlineResult.error || "License key has expired",
       };
-      cachedState = expiredState;
       saveLicense(expiredState);
-      return { success: false, state: expiredState, message: "License key has expired" };
-    } else if (onlineResult.reason === "revoked") {
-      const revokedState: OtechLicenseState = {
-        status: "revoked",
-        plan: null,
-        key: normalizedKey,
-        lastVerifiedAt: now.toISOString(),
-      };
-      cachedState = revokedState;
-      saveLicense(revokedState);
-      return { success: false, state: revokedState, message: "License key has been revoked" };
-    } else {
       return {
         success: false,
-        state: cachedState ?? { status: "unlicensed", plan: null, key: null },
-        message: onlineResult.error || "Invalid license key",
+        state: expiredState,
+        message: onlineResult.error || "License key has expired",
+        reason: "expired",
       };
     }
-  }
 
-  // Offline Fallback Check
-  const localEntry = OFFLINE_KEYS_DB[normalizedKey];
-  if (localEntry) {
-    if (localEntry.revoked) {
-      const revokedState: OtechLicenseState = {
-        status: "revoked",
-        plan: null,
-        key: normalizedKey,
-      };
-      cachedState = revokedState;
-      saveLicense(revokedState);
-      return { success: false, state: revokedState, message: "License key has been revoked" };
-    }
-
-    const expiresAtDate = new Date(localEntry.expiresAt);
-    if (expiresAtDate < now) {
-      const expiredState: OtechLicenseState = {
-        status: "expired",
-        plan: localEntry.plan,
-        key: normalizedKey,
-        customer: localEntry.customer,
-        phone: localEntry.phone,
-        shop: localEntry.shop,
-        expiresAt: localEntry.expiresAt,
-        lastVerifiedAt: now.toISOString(),
-        isTrial: false,
-      };
-      cachedState = expiredState;
-      saveLicense(expiredState);
-      return { success: false, state: expiredState, message: "License key has expired" };
-    }
-
-    const newState: OtechLicenseState = {
-      status: "active",
-      plan: localEntry.plan,
-      key: normalizedKey,
-      customer: localEntry.customer,
-      phone: localEntry.phone,
-      shop: localEntry.shop,
-      activatedAt: now.toISOString(),
-      expiresAt: localEntry.expiresAt,
-      lastVerifiedAt: now.toISOString(),
-      isTrial: false,
+    return {
+      success: false,
+      state: getSnapshot(),
+      message: onlineResult.error || "License key not found",
+      reason: onlineResult.reason || "not_found",
     };
-    cachedState = newState;
-    saveLicense(newState);
-    return { success: true, state: newState };
   }
 
-  // If key matches nothing
+  // If network error (can't reach license.smarthings.online), check cached license
+  const current = getStoredLicense();
+  if (current.key === normalizedKey && current.plan) {
+    if (current.status === "revoked") {
+      return {
+        success: false,
+        state: current,
+        message: "License key has been revoked",
+        reason: "revoked",
+      };
+    }
+    if (current.status === "expired") {
+      return {
+        success: false,
+        state: current,
+        message: "License key has expired",
+        reason: "expired",
+      };
+    }
+    if (current.status === "grace_period") {
+      return {
+        success: false,
+        state: current,
+        message: "Offline grace period has expired. Please connect to the internet.",
+        reason: "grace_expired",
+      };
+    }
+
+    // Allow 3-day offline grace
+    return {
+      success: true,
+      state: current,
+      message: "Couldn't reach license server. Running on grace period.",
+      reason: "offline_grace",
+    };
+  }
+
   return {
     success: false,
-    state: cachedState ?? { status: "unlicensed", plan: null, key: null },
-    message: "Invalid license key format or key not recognized",
+    state: current,
+    message: "Couldn't reach OTECH License server. Check your connection and try again.",
+    reason: "offline",
   };
-}
-
-/**
- * Starts 7-day free trial
- */
-export function startOtechTrial(): { success: boolean; state: OtechLicenseState; message?: string } {
-  try {
-    const history = localStorage.getItem(TRIAL_HISTORY_KEY);
-    if (history) {
-      const parsed = JSON.parse(history);
-      if (parsed.startedAt && Date.now() - new Date(parsed.startedAt).getTime() > TRIAL_DURATION_MS) {
-        return {
-          success: false,
-          state: { status: "expired", plan: "trial", key: null, isTrial: true },
-          message: "Free trial has already been used on this device",
-        };
-      }
-    }
-  } catch {
-    // Continue
-  }
-
-  const now = new Date();
-  const trialExpires = new Date(now.getTime() + TRIAL_DURATION_MS);
-
-  const trialState: OtechLicenseState = {
-    status: "active",
-    plan: "trial",
-    key: null,
-    isTrial: true,
-    trialStartedAt: now.toISOString(),
-    trialExpiresAt: trialExpires.toISOString(),
-    activatedAt: now.toISOString(),
-  };
-
-  try {
-    localStorage.setItem(TRIAL_HISTORY_KEY, JSON.stringify({ startedAt: now.toISOString() }));
-  } catch {}
-
-  cachedState = trialState;
-  saveLicense(trialState);
-  return { success: true, state: trialState };
 }
 
 export function clearOtechLicense(): void {
   try {
-    localStorage.removeItem(STORAGE_KEY);
+    if (typeof localStorage !== "undefined") {
+      localStorage.removeItem(STORAGE_KEY);
+    }
   } catch {}
   cachedState = { status: "unlicensed", plan: null, key: null };
   notify();
 }
 
-/**
- * React hook for OTECH License state
- */
 export function useOtechLicense() {
-  const license = useSyncExternalStore(subscribe, getSnapshot, () => ({ status: "unlicensed", plan: null, key: null } as OtechLicenseState));
-
-  // Determine if app is locked:
-  // App is locked if unlicensed, expired, revoked, or grace period exceeded
-  const isLocked = license.status === "unlicensed" || license.status === "expired" || license.status === "revoked";
+  const license = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    () => ({ status: "unlicensed", plan: null, key: null } as OtechLicenseState)
+  );
+  const isLocked = isAppLocked(license);
 
   return {
     license,
     isLocked,
     plan: license.plan,
-    isTrial: Boolean(license.isTrial),
-    activateKey: async (key: string) => {
-      const res = await verifyLicenseKey(key);
-      cachedState = res.state;
-      notify();
+    activateKey: async (key: string, customFetch?: typeof fetch) => {
+      const res = await verifyLicenseKey(key, customFetch);
       return res;
     },
-    startTrial: () => {
-      const res = startOtechTrial();
-      cachedState = res.state;
-      notify();
-      return res;
-    },
-    clearLicense: () => {
+    clearKey: () => {
       clearOtechLicense();
     },
   };
