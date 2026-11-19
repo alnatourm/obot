@@ -48,16 +48,11 @@ describe("BotProfileAvatarCard body picker", () => {
     }
   });
 
-  it("offers each festival's bodies in their own row", () => {
-    const markup = renderCard(makeBot({ mascotBody: "jalebi" }));
+  it("does not display festival bodies (Halloween and Diwali removed)", () => {
+    const markup = renderCard(makeBot({ mascotBody: "cursor" }));
 
-    expect(markup).toContain(">Halloween<");
-    expect(markup).toContain(">Diwali<");
-    for (const id of [...HALLOWEEN_BODY_IDS, ...DIWALI_BODY_IDS]) {
-      expect(markup).toContain(`aria-label="Use the ${CARVED_BODIES[id].name} body"`);
-    }
-    expect(markup).toContain(`aria-pressed="true" aria-label="Use the ${CARVED_BODIES.jalebi.name} body"`);
-    expect(markup).toContain(`aria-pressed="false" aria-label="Use the ${CARVED_BODIES.witch.name} body"`);
+    expect(markup).not.toContain(">Halloween<");
+    expect(markup).not.toContain(">Diwali<");
   });
 
   it("marks the current body pressed and the rest unpressed, defaulting to cursor", () => {

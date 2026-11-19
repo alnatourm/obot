@@ -3691,3 +3691,107 @@ html[dir="rtl"],
 [dir="rtl"] div[data-window-card] {
   border-radius: 12px 12px 12px 0px !important;
 }
+/* ---------- OTTY MONSTER SVG ANIMATIONS ---------- */
+.otty-svg #upper-body,
+.otty-svg #left-arm,
+.otty-svg #right-arm,
+.otty-svg #eyebrow-left,
+.otty-svg #eyebrow-right,
+.otty-svg #face-group {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+}
+.otty-svg #upper-body { transform-origin: 128px 215px; }
+.otty-svg #left-arm { transform-origin: 64px 132px; }
+.otty-svg #right-arm { transform-origin: 192px 132px; }
+.otty-svg #eyebrow-left { transform-origin: 92px 72px; }
+.otty-svg #eyebrow-right { transform-origin: 164px 72px; }
+.otty-svg #shadow { transform-origin: 128px 238px; }
+
+.otty-svg .expr-sleep,
+.otty-svg .expr-upset,
+.otty-svg .expr-smile-big,
+.otty-svg #zzz-group {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+@keyframes ottyBreatheBody {
+  0%, 100% { transform: scaleY(1) scaleX(1) translateY(0px); }
+  50% { transform: scaleY(1.028) scaleX(0.988) translateY(-2px); }
+}
+@keyframes ottyBreatheArmL {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes ottyBreatheArmR {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-4deg); }
+}
+@keyframes ottyCircuitPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes ottyBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.08); }
+}
+
+.otty-svg.state-breath:not(.otty-static) #upper-body { animation: ottyBreatheBody 3.2s ease-in-out infinite; }
+.otty-svg.state-breath:not(.otty-static) #left-arm { animation: ottyBreatheArmL 3.2s ease-in-out infinite; }
+.otty-svg.state-breath:not(.otty-static) #right-arm { animation: ottyBreatheArmR 3.2s ease-in-out infinite; }
+.otty-svg.state-breath:not(.otty-static) #circuit-traces { animation: ottyCircuitPulse 2.4s ease-in-out infinite; }
+.otty-svg.state-breath:not(.otty-static) .eye-open { transform-origin: center 96px; animation: ottyBlink 4.5s infinite; }
+
+@keyframes ottyHappyBounce {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  40% { transform: translateY(-9px) scale(1.02, 0.98); }
+  70% { transform: translateY(2px) scale(0.99, 1.01); }
+}
+.otty-svg.state-smile:not(.otty-static) #upper-body { animation: ottyHappyBounce 0.9s ease-in-out infinite; }
+.otty-svg.state-smile #left-arm { transform: rotate(22deg); }
+.otty-svg.state-smile #right-arm { transform: rotate(-22deg); }
+.otty-svg.state-smile #eyebrow-left { transform: translateY(-4px) rotate(-6deg); }
+.otty-svg.state-smile #eyebrow-right { transform: translateY(-4px) rotate(6deg); }
+.otty-svg.state-smile .expr-default-mouth { opacity: 0; }
+.otty-svg.state-smile .expr-smile-big { opacity: 1; }
+
+@keyframes ottySleepBreathe {
+  0%, 100% { transform: scaleY(0.98) scaleX(1.015) translateY(2px); }
+  50% { transform: scaleY(1.02) scaleX(0.99) translateY(-1px); }
+}
+@keyframes ottyFloatZ {
+  0% { opacity: 0; transform: translate(0px, 6px) scale(0.7); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(14px, -24px) scale(1.15); }
+}
+.otty-svg.state-sleep:not(.otty-static) #upper-body { animation: ottySleepBreathe 4.4s ease-in-out infinite; }
+.otty-svg.state-sleep #face-group { transform: translateY(4px); }
+.otty-svg.state-sleep .eye-open,
+.otty-svg.state-sleep .expr-default-mouth { opacity: 0; }
+.otty-svg.state-sleep .expr-sleep,
+.otty-svg.state-sleep #zzz-group { opacity: 1; }
+.otty-svg.state-sleep #eyebrow-left { transform: translateY(3px) rotate(5deg); }
+.otty-svg.state-sleep #eyebrow-right { transform: translateY(3px) rotate(-5deg); }
+.otty-svg.state-sleep:not(.otty-static) #z1 { animation: ottyFloatZ 3s ease-out infinite; }
+.otty-svg.state-sleep:not(.otty-static) #z2 { animation: ottyFloatZ 3s ease-out 1.5s infinite; }
+
+@keyframes ottyUpsetShake {
+  0%, 100% { transform: translateX(0px) scaleY(0.97); }
+  25% { transform: translateX(-2.5px) scaleY(0.97); }
+  75% { transform: translateX(2.5px) scaleY(0.97); }
+}
+.otty-svg.state-upset:not(.otty-static) #upper-body { animation: ottyUpsetShake 0.45s ease-in-out 2 forwards; transform: scaleY(0.97); }
+.otty-svg.state-upset #left-arm { transform: rotate(-10deg) translateY(4px); }
+.otty-svg.state-upset #right-arm { transform: rotate(10deg) translateY(4px); }
+.otty-svg.state-upset #eyebrow-left { transform: translateY(5px) rotate(16deg); }
+.otty-svg.state-upset #eyebrow-right { transform: translateY(5px) rotate(-16deg); }
+.otty-svg.state-upset .expr-default-mouth { opacity: 0; }
+.otty-svg.state-upset .expr-upset { opacity: 1; }
+.otty-svg.state-upset #belly-window { stroke: #F87171; }
+.otty-svg.state-upset #circuit-traces { stroke: #F87171; }
+.otty-svg.state-upset #chip-core { fill: #EF4444; }
+
+@media (prefers-reduced-motion: reduce) {
+  .otty-svg * { animation: none !important; }
+}

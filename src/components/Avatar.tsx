@@ -18,6 +18,7 @@ import { isCarvedBody, type BotBodyId } from "../../shared/bot-body";
 import { useFestivalDress, wornBody } from "@/lib/festival-dress";
 import { t } from "@/lib/i18n";
 import { CarvedAvatar } from "./CarvedAvatar";
+import { OttyMascot } from "./OttyMascot";
 import { steelBodyImage } from "@/lib/steel-body";
 
 export const EYE_SCALE = 1.12;
@@ -104,6 +105,18 @@ export type MausAvatarProps = {
 
 function MausAvatarComponent(props: MausAvatarProps, ref: React.Ref<MausAvatarHandle>) {
   const { bodyId, color, size, state, motion, motionKey, gaze, trackPointer, animated, label, kind } = props;
+  if (!bodyId || bodyId === "cursor") {
+    return (
+      <OttyMascot
+        ref={ref}
+        color={color}
+        state={state}
+        size={size}
+        label={label}
+        animated={animated}
+      />
+    );
+  }
   if (isCarvedBody(bodyId)) {
     return (
       <CarvedAvatar

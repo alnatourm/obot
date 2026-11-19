@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { FESTIVALS, isFestival, type BotBodyId, type FestivalId } from "../../shared/bot-body";
+import { FESTIVALS, type BotBodyId, type FestivalId } from "../../shared/bot-body";
 import type { MausColor } from "@/lib/mascot";
 
 /** Shared by every festival; the stored key keeps its Halloween name so a saved choice still applies. */
@@ -27,9 +27,7 @@ export function readDressUp(): boolean {
 }
 
 function readFestival(): FestivalId | null {
-  if (typeof document === "undefined") return null;
-  const skin = document.documentElement.dataset.skin;
-  return isFestival(skin) && readDressUp() ? skin : null;
+  return null;
 }
 
 function notify() {
