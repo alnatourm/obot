@@ -3755,6 +3755,15 @@ html[dir="rtl"],
 .otty-svg:not(.otty-static) .otty-float-z2 { animation: ottyFloatZ 3s ease-out 1.5s infinite; }
 .otty-svg.otty-shake:not(.otty-static) #upper-body { animation: ottyUpsetShake 0.45s ease-in-out 2 forwards; transform: scaleY(0.97); }
 
+/* Expressive arm poses preserved in animated mode */
+.otty-svg.expr-thinking #right-arm { animation: none !important; transform: rotate(-52deg) translate(-6px, -14px) !important; transform-origin: 192px 132px; }
+.otty-svg.expr-happy #left-arm { animation: none !important; transform: rotate(24deg) !important; transform-origin: 64px 132px; }
+.otty-svg.expr-happy #right-arm { animation: none !important; transform: rotate(-24deg) !important; transform-origin: 192px 132px; }
+.otty-svg.expr-proud #left-arm { animation: none !important; transform: rotate(-12deg) translate(4px, -2px) !important; transform-origin: 64px 132px; }
+.otty-svg.expr-proud #right-arm { animation: none !important; transform: rotate(12deg) translate(-4px, -2px) !important; transform-origin: 192px 132px; }
+.otty-svg.expr-working #left-arm { animation: none !important; transform: rotate(8deg) translate(4px, -3px) !important; transform-origin: 64px 132px; }
+.otty-svg.expr-working #right-arm { animation: none !important; transform: rotate(-8deg) translate(-4px, -3px) !important; transform-origin: 192px 132px; }
+
 .otty-svg.expr-upset #belly-window { stroke: #F87171; }
 .otty-svg.expr-upset #circuit-traces { stroke: #F87171; }
 .otty-svg.expr-upset #chip-core { fill: #EF4444; }

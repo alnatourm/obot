@@ -105,7 +105,7 @@ export type MausAvatarProps = {
 
 function MausAvatarComponent(props: MausAvatarProps, ref: React.Ref<MausAvatarHandle>) {
   const { bodyId, color, size, state, motion, motionKey, gaze, trackPointer, animated, label, kind } = props;
-  if (!bodyId || bodyId === "cursor") {
+  if (!bodyId || bodyId === "cursor" || kind === "bot") {
     return (
       <OttyMascot
         ref={ref}

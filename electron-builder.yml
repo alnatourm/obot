@@ -203,6 +203,15 @@ nsis:
   # release — the same trick as Obot.dmg beside Obot-${version}.dmg.
   artifactName: OTECH-${version}-setup.${ext}
 
+appx:
+  applicationId: OTECHBOT
+  identityName: OTECHSPACE.OTECHBOT
+  publisher: CN=53675ABA-5DE4-421C-BB85-2F47D9EA0616
+  publisherDisplayName: OTECH SPACE
+  displayName: OTECH BOT
+  artifactName: OTECH-${version}.${ext}
+
+
 linux:
   target:
     - target: AppImage
