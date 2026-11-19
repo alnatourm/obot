@@ -110,6 +110,7 @@ function MausAvatarComponent(props: MausAvatarProps, ref: React.Ref<MausAvatarHa
       <OttyMascot
         ref={ref}
         color={color}
+        faceColor={props.faceColor}
         state={state}
         size={size}
         label={label}
