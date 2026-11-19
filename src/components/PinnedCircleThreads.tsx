@@ -18,7 +18,6 @@ import { PINNED_CIRCLE_DRAG_TYPE, pinnedCircleDropPlace, rankPinnedCircles, reor
 import { sidebarSectionAttention } from "@/lib/sidebar-attention";
 import { SidebarSectionHeader } from "./SidebarSectionHeader";
 import { BotListItem, BotThreadList, type BotRowProps } from "./Sidebar";
-import { useUnreadNotice } from "./unread-notice";
 
 function useVisibleMessages(bot: Bot): Message[] {
   const { messages, activeLeafId } = bot;
@@ -190,8 +189,7 @@ export const PinnedBotCircle = memo(function PinnedBotCircle({
   const waiting = bot.activity === "waiting-on-you" || activityTasks.some((task) => task.activity === "waiting-on-you");
   const working = !waiting && (Boolean(bot.busy) || activityTasks.some((task) => task.busy || task.activity === "working"));
   const unread = bot.unread || activityTasks.some((task) => task.unread);
-  const noticing = useUnreadNotice(Boolean(bot.unread));
-  const radius = avatarCropRadius(botAvatarProfile(bot).avatarCrop);
+    const radius = avatarCropRadius(botAvatarProfile(bot).avatarCrop);
   return (
     <div className="flex w-full min-w-0 flex-col items-center">
       <button
@@ -224,11 +222,11 @@ export const PinnedBotCircle = memo(function PinnedBotCircle({
           >
             <BotAvatar
               bot={bot}
-              state={stateForBot({ ...bot, messages: visible })}
+              state={working ? "thinking" : stateForBot({ ...bot, busy: working, messages: visible })}
               size={64}
               motion={mascotMotion?.kind ?? "none"}
               motionKey={mascotMotion?.nonce ?? 0}
-              animated={working || noticing || (mascotMotion?.kind ?? "none") !== "none"}
+              animated={true}
             />
           </span>
           {unread && (

@@ -48,27 +48,20 @@ export function resolveOttyExpression(state?: string, activity?: string): OttyEx
   const s = state.toLowerCase();
   if (s === "sleeping" || s === "sleep") return "sleeping";
   if (s === "drowsy") return "drowsy";
-  if (
-    s === "happy" ||
-    s === "excited" ||
-    s === "celebrate" ||
-    s === "playful" ||
-    s === "laughing"
-  ) {
-    return "happy";
-  }
-  if (s === "proud") return "proud";
-  if (s === "curious") return "curious";
+  if (s === "happy" || s === "celebrate" || s === "laughing") return "happy";
+  if (s === "proud" || s === "excited") return "proud";
+  if (s === "curious" || s === "playful") return "curious";
   if (s === "thinking" || s === "searching") return "thinking";
   if (s === "working" || s === "loading") return "working";
-  if (s === "listening") return "listening";
+  if (s === "listening" || s === "radar") return "listening";
   if (s === "suspicious") return "suspicious";
   if (
     s === "angry" ||
     s === "upset" ||
     s === "sad" ||
     s === "scared" ||
-    s === "confused"
+    s === "confused" ||
+    s === "alerting"
   ) {
     return "upset";
   }
@@ -116,6 +109,7 @@ export const OttyMascot = forwardRef<MausAvatarHandle, OttyMascotProps>(function
   const normalizedColor = (color || "blue").toLowerCase();
   const theme = OTTY_BOT_COLORS[normalizedColor] || OTTY_BOT_COLORS.blue;
   const expr = resolveOttyExpression(state, activity);
+  const isCompact = size <= 48;
 
   // High-contrast facial ink: crisp white if white, deep charcoal ink (#0F172A) if black/default
   const isWhite = faceColor === "white";
@@ -220,268 +214,280 @@ export const OttyMascot = forwardRef<MausAvatarHandle, OttyMascotProps>(function
           <g id="face-group">
             {expr === "happy" && (
               <g id="face-happy">
-                <path d="M76 64 Q92 55 108 64" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
-                <path d="M148 64 Q164 55 180 64" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
+                <path d="M74 62 Q92 52 110 62" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8.5 : 6} strokeLinecap="round" />
+                <path d="M146 62 Q164 52 182 62" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8.5 : 6} strokeLinecap="round" />
                 {/* Big cheerful smiling curved eyes */}
-                <path d="M76 98 Q94 78 112 98" fill="none" stroke={mouthInk} strokeWidth="6.5" strokeLinecap="round" />
-                <path d="M144 98 Q162 78 180 98" fill="none" stroke={mouthInk} strokeWidth="6.5" strokeLinecap="round" />
+                <path d="M74 98 Q94 76 114 98" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 8.5 : 6.5} strokeLinecap="round" />
+                <path d="M142 98 Q162 76 182 98" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 8.5 : 6.5} strokeLinecap="round" />
                 {/* Rosy blush cheeks */}
-                <ellipse cx="72" cy="112" rx="10" ry="5.5" fill="#FB7185" opacity="0.75" />
-                <ellipse cx="184" cy="112" rx="10" ry="5.5" fill="#FB7185" opacity="0.75" />
+                <ellipse cx="70" cy="112" rx={isCompact ? 12 : 10} ry={isCompact ? 7 : 5.5} fill="#FB7185" opacity="0.8" />
+                <ellipse cx="186" cy="112" rx={isCompact ? 12 : 10} ry={isCompact ? 7 : 5.5} fill="#FB7185" opacity="0.8" />
                 {/* Wide open laughing mouth with tongue */}
-                <path d="M108 114 Q128 144 148 114 Z" fill={mouthInk} stroke={mouthInk} strokeWidth="2.5" strokeLinejoin="round" />
-                <path d="M116 128 Q128 138 140 128" fill="#FB7185" />
+                <path d="M106 114 Q128 144 150 114 Z" fill="#0F172A" />
+                <path d="M116 128 Q128 144 140 128 Z" fill="#FB7185" />
+                <path d="M106 114 Q128 144 150 114 Z" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 6 : 4} />
               </g>
             )}
 
             {expr === "curious" && (
               <g id="face-curious">
                 {/* Left eyebrow raised high with wonder, right eyebrow flat */}
-                <path d="M74 56 Q92 44 110 58" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
-                <path d="M148 76 Q164 74 180 80" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
-                {/* Left eye big and inquisitive */}
-                <circle cx="94" cy="94" r="21" fill="#FFFFFF" />
-                <circle cx="97" cy="92" r="14" fill="#0F172A" />
-                <circle cx="94" cy="87" r="5.2" fill="#FFFFFF" />
-                <circle cx="102" cy="97" r="2.8" fill="var(--botColorLight, #7DD3FC)" />
-                {/* Right eye smaller and focused */}
-                <circle cx="162" cy="97" r="16.5" fill="#FFFFFF" />
-                <circle cx="164" cy="95" r="10.5" fill="#0F172A" />
-                <circle cx="161" cy="90" r="4" fill="#FFFFFF" />
-                <circle cx="168" cy="99" r="2" fill="var(--botColorLight, #7DD3FC)" />
+                <path d="M72 52 Q92 38 112 54" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8.5 : 6} strokeLinecap="round" />
+                <path d="M146 76 Q164 74 182 80" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8.5 : 6} strokeLinecap="round" />
+                <g className="otty-eye-blink">
+                  <circle cx="94" cy="94" r="21" fill="#FFFFFF" />
+                  <circle cx="97" cy="92" r="14" fill="#0F172A" />
+                  <circle cx="94" cy="87" r="5.5" fill="#FFFFFF" />
+                  <circle cx="102" cy="97" r="3" fill="var(--botColorLight, #7DD3FC)" />
+                  <circle cx="162" cy="97" r="16.5" fill="#FFFFFF" />
+                  <circle cx="164" cy="95" r="10.5" fill="#0F172A" />
+                  <circle cx="161" cy="90" r="4.2" fill="#FFFFFF" />
+                  <circle cx="168" cy="99" r="2.2" fill="var(--botColorLight, #7DD3FC)" />
+                </g>
                 {/* Cute tilted smirk mouth */}
-                <path d="M115 124 Q126 130 142 116" fill="none" stroke={mouthInk} strokeWidth="5.5" strokeLinecap="round" />
+                <path d="M114 124 Q126 132 144 116" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 7.5 : 5.5} strokeLinecap="round" />
                 {/* Floating question mark with glow */}
-                <path d="M194 50 Q198 40 207 42 Q214 46 210 54 Q206 59 205 64" fill="none" stroke="#38BDF8" strokeWidth="4.5" strokeLinecap="round" />
-                <circle cx="205" cy="72" r="3" fill="#38BDF8" />
+                <g className="otty-question-mark">
+                  <path d="M192 48 Q198 34 210 37 Q220 42 214 53 Q209 59 207 65" fill="none" stroke="#38BDF8" strokeWidth={isCompact ? 6.5 : 4.5} strokeLinecap="round" />
+                  <circle cx="207" cy="74" r={isCompact ? 4.2 : 3} fill="#38BDF8" />
+                </g>
               </g>
             )}
 
             {expr === "drowsy" && (
               <g id="face-drowsy">
                 {/* Drooping sleepy brows */}
-                <path d="M76 76 Q92 78 108 72" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
-                <path d="M148 72 Q164 78 180 76" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
+                <path d="M74 76 Q92 79 110 72" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8 : 6} strokeLinecap="round" />
+                <path d="M146 72 Q164 79 182 76" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8 : 6} strokeLinecap="round" />
                 {/* Left eye half-closed heavy eyelid */}
                 <circle cx="94" cy="96" r="19" fill="#FFFFFF" />
-                <circle cx="95" cy="101" r="10.5" fill="#0F172A" />
+                <circle cx="95" cy="101" r="11" fill="#0F172A" />
                 <circle cx="92" cy="98" r="3.5" fill="#FFFFFF" />
-                <path d="M74 95 Q94 107 114 95 L114 74 L74 74 Z" fill={"url(#" + bodyGradId + ")"} />
-                <path d="M74 95 Q94 107 114 95" fill="none" stroke={mouthInk} strokeWidth="5" strokeLinecap="round" />
+                <path d="M74 95 Q94 108 114 95 L114 74 L74 74 Z" fill={"url(#" + bodyGradId + ")"} />
+                <path d="M74 95 Q94 108 114 95" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 7 : 5} strokeLinecap="round" />
                 {/* Right eye half-closed heavy eyelid */}
                 <circle cx="162" cy="96" r="19" fill="#FFFFFF" />
-                <circle cx="161" cy="101" r="10.5" fill="#0F172A" />
+                <circle cx="161" cy="101" r="11" fill="#0F172A" />
                 <circle cx="158" cy="98" r="3.5" fill="#FFFFFF" />
-                <path d="M142 95 Q162 107 182 95 L182 74 L142 74 Z" fill={"url(#" + bodyGradId + ")"} />
-                <path d="M142 95 Q162 107 182 95" fill="none" stroke={mouthInk} strokeWidth="5" strokeLinecap="round" />
+                <path d="M142 95 Q162 108 182 95 L182 74 L142 74 Z" fill={"url(#" + bodyGradId + ")"} />
+                <path d="M142 95 Q162 108 182 95" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 7 : 5} strokeLinecap="round" />
                 {/* Tired wavy yawn mouth */}
-                <path d="M114 122 Q121 126 128 122 Q135 118 142 122" fill="none" stroke={mouthInk} strokeWidth="5" strokeLinecap="round" />
+                <path d="M112 122 Q121 127 128 122 Q135 117 144 122" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 7 : 5} strokeLinecap="round" />
                 {/* Floating gold sleepy z */}
-                <text x="190" y="66" fontSize="16" fill="#FBBF24" fontWeight="900">z</text>
+                <text className="otty-float-z1" x="190" y="66" fontSize={isCompact ? 22 : 16} fill="#FBBF24" fontWeight="900">z</text>
               </g>
             )}
 
             {expr === "working" && (
               <g id="face-working">
                 {/* Sharp determined slanted brows */}
-                <path d="M76 82 L108 70" fill="none" stroke={faceInk} strokeWidth="7" strokeLinecap="round" />
-                <path d="M148 70 L180 82" fill="none" stroke={faceInk} strokeWidth="7" strokeLinecap="round" />
+                <path d="M74 84 L110 68" fill="none" stroke={faceInk} strokeWidth={isCompact ? 9 : 7} strokeLinecap="round" />
+                <path d="M146 68 L182 84" fill="none" stroke={faceInk} strokeWidth={isCompact ? 9 : 7} strokeLinecap="round" />
                 {/* Left eye focused cyber visor */}
                 <ellipse cx="94" cy="97" rx="19" ry="14" fill="#FFFFFF" />
-                <circle cx="95" cy="97" r="10.5" fill="#0F172A" />
-                <circle cx="95" cy="97" r="5.5" fill="#38BDF8" />
+                <circle cx="95" cy="97" r="11" fill="#0F172A" />
+                <circle className="otty-cyber-eye" cx="95" cy="97" r={isCompact ? 6.5 : 5.5} fill="#38BDF8" />
                 <circle cx="95" cy="97" r="2.8" fill="#0F172A" />
-                <path d="M75 90 L113 85" fill="none" stroke={mouthInk} strokeWidth="3" />
+                <line x1="68" y1="97" x2="120" y2="97" stroke="#38BDF8" strokeWidth={isCompact ? 3.5 : 2.5} opacity="0.85" />
                 {/* Right eye focused cyber visor */}
                 <ellipse cx="162" cy="97" rx="19" ry="14" fill="#FFFFFF" />
-                <circle cx="161" cy="97" r="10.5" fill="#0F172A" />
-                <circle cx="161" cy="97" r="5.5" fill="#38BDF8" />
+                <circle cx="161" cy="97" r="11" fill="#0F172A" />
+                <circle className="otty-cyber-eye" cx="161" cy="97" r={isCompact ? 6.5 : 5.5} fill="#38BDF8" />
                 <circle cx="161" cy="97" r="2.8" fill="#0F172A" />
-                <path d="M143 85 L181 90" fill="none" stroke={mouthInk} strokeWidth="3" />
+                <line x1="136" y1="97" x2="188" y2="97" stroke="#38BDF8" strokeWidth={isCompact ? 3.5 : 2.5} opacity="0.85" />
                 {/* Determined straight mouth */}
-                <path d="M114 122 L142 122" fill="none" stroke={mouthInk} strokeWidth="5.5" strokeLinecap="round" />
+                <path d="M112 122 L144 122" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 7.5 : 5.5} strokeLinecap="round" />
               </g>
             )}
 
             {expr === "thinking" && (
               <g id="face-thinking">
                 {/* Left brow raised high, right brow furrowed */}
-                <path d="M76 70 Q92 62 108 70" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
-                <path d="M148 68 Q164 61 180 67" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
-                {/* Pupils looking up and to the right */}
-                <circle cx="94" cy="96" r="19" fill="#FFFFFF" />
-                <circle cx="101" cy="89" r="12" fill="#0F172A" />
-                <circle cx="98" cy="85" r="4.5" fill="#FFFFFF" />
-                <circle cx="104" cy="93" r="2.2" fill="var(--botColorLight, #7DD3FC)" />
-                <circle cx="162" cy="96" r="19" fill="#FFFFFF" />
-                <circle cx="169" cy="89" r="12" fill="#0F172A" />
-                <circle cx="166" cy="85" r="4.5" fill="#FFFFFF" />
-                <circle cx="172" cy="93" r="2.2" fill="var(--botColorLight, #7DD3FC)" />
+                <path d="M74 68 Q92 58 110 68" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8.5 : 6} strokeLinecap="round" />
+                <path d="M146 66 Q164 58 182 66" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8.5 : 6} strokeLinecap="round" />
+                <g className="otty-eye-blink">
+                  <circle cx="94" cy="96" r="19" fill="#FFFFFF" />
+                  <circle cx="101" cy="89" r="12" fill="#0F172A" />
+                  <circle cx="98" cy="85" r="4.8" fill="#FFFFFF" />
+                  <circle cx="104" cy="93" r="2.5" fill="var(--botColorLight, #7DD3FC)" />
+                  <circle cx="162" cy="96" r="19" fill="#FFFFFF" />
+                  <circle cx="169" cy="89" r="12" fill="#0F172A" />
+                  <circle cx="166" cy="85" r="4.8" fill="#FFFFFF" />
+                  <circle cx="172" cy="93" r="2.5" fill="var(--botColorLight, #7DD3FC)" />
+                </g>
                 {/* Thoughtful wavy mouth */}
-                <path d="M116 122 Q124 118 132 122 Q138 126 144 120" fill="none" stroke={mouthInk} strokeWidth="5" strokeLinecap="round" />
+                <path d="M114 122 Q124 117 132 122 Q139 127 146 120" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 7 : 5} strokeLinecap="round" />
                 {/* Bright thought bubbles floating up */}
-                <circle cx="192" cy="62" r="3.5" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="1" />
-                <circle cx="202" cy="51" r="5" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="1.2" />
-                <circle cx="216" cy="38" r="7.5" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="1.5" />
+                <g className="otty-thought-bubble">
+                  <circle cx="190" cy="62" r={isCompact ? 5 : 3.5} fill="#38BDF8" stroke="#E0F2FE" strokeWidth="1.5" />
+                  <circle cx="204" cy="49" r={isCompact ? 7.5 : 5} fill="#38BDF8" stroke="#E0F2FE" strokeWidth="1.8" />
+                  <circle cx="222" cy="34" r={isCompact ? 11 : 7.5} fill="#38BDF8" stroke="#E0F2FE" strokeWidth="2.2" />
+                </g>
               </g>
             )}
 
             {expr === "listening" && (
               <g id="face-listening">
                 {/* Attentive raised alert eyebrows */}
-                <path d="M76 68 Q92 60 108 67" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
-                <path d="M148 67 Q164 60 180 68" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
-                {/* Big sparkling attentive eyes with double catchlights */}
-                <circle cx="94" cy="96" r="19.5" fill="#FFFFFF" />
-                <circle cx="94" cy="96" r="13.5" fill="#0F172A" />
-                <circle cx="91" cy="90" r="5.5" fill="#FFFFFF" />
-                <circle cx="98" cy="101" r="3.2" fill="#FFFFFF" />
-                <circle cx="90" cy="101" r="2" fill="var(--botColorLight, #7DD3FC)" />
-                <circle cx="162" cy="96" r="19.5" fill="#FFFFFF" />
-                <circle cx="162" cy="96" r="13.5" fill="#0F172A" />
-                <circle cx="159" cy="90" r="5.5" fill="#FFFFFF" />
-                <circle cx="166" cy="101" r="3.2" fill="#FFFFFF" />
-                <circle cx="158" cy="101" r="2" fill="var(--botColorLight, #7DD3FC)" />
+                <path d="M74 66 Q92 56 110 65" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8.5 : 6} strokeLinecap="round" />
+                <path d="M146 65 Q164 56 182 66" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8.5 : 6} strokeLinecap="round" />
+                <g className="otty-eye-blink">
+                  <circle cx="94" cy="96" r="19.5" fill="#FFFFFF" />
+                  <circle cx="94" cy="96" r="13.5" fill="#0F172A" />
+                  <circle cx="91" cy="90" r="5.5" fill="#FFFFFF" />
+                  <circle cx="98" cy="101" r="3.2" fill="#FFFFFF" />
+                  <circle cx="90" cy="101" r="2.2" fill="var(--botColorLight, #7DD3FC)" />
+                  <circle cx="162" cy="96" r="19.5" fill="#FFFFFF" />
+                  <circle cx="162" cy="96" r="13.5" fill="#0F172A" />
+                  <circle cx="159" cy="90" r="5.5" fill="#FFFFFF" />
+                  <circle cx="166" cy="101" r="3.2" fill="#FFFFFF" />
+                  <circle cx="158" cy="101" r="2.2" fill="var(--botColorLight, #7DD3FC)" />
+                </g>
                 {/* Pleasant attentive smile */}
-                <path d="M114 118 Q128 132 142 118" fill="none" stroke={mouthInk} strokeWidth="5.5" strokeLinecap="round" />
+                <path d="M112 118 Q128 134 144 118" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 7.5 : 5.5} strokeLinecap="round" />
                 {/* Audio sound waves on BOTH sides of the head */}
-                <path d="M50 42 Q40 54 50 66" fill="none" stroke="#38BDF8" strokeWidth="3.5" strokeLinecap="round" />
-                <path d="M40 34 Q28 54 40 74" fill="none" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" opacity="0.75" />
-                <path d="M206 42 Q216 54 206 66" fill="none" stroke="#38BDF8" strokeWidth="3.5" strokeLinecap="round" />
-                <path d="M216 34 Q228 54 216 74" fill="none" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" opacity="0.75" />
+                <g className="otty-audio-wave">
+                  <path d="M48 42 Q36 54 48 66" fill="none" stroke="#38BDF8" strokeWidth={isCompact ? 5.5 : 3.5} strokeLinecap="round" />
+                  <path d="M36 32 Q22 54 36 76" fill="none" stroke="#38BDF8" strokeWidth={isCompact ? 4.5 : 3} strokeLinecap="round" opacity="0.8" />
+                  <path d="M208 42 Q220 54 208 66" fill="none" stroke="#38BDF8" strokeWidth={isCompact ? 5.5 : 3.5} strokeLinecap="round" />
+                  <path d="M220 32 Q234 54 220 76" fill="none" stroke="#38BDF8" strokeWidth={isCompact ? 4.5 : 3} strokeLinecap="round" opacity="0.8" />
+                </g>
               </g>
             )}
 
             {expr === "sleeping" && (
               <g id="face-sleeping">
                 {/* Soft peaceful sleepy eyebrows */}
-                <path d="M80 78 Q94 82 108 77" fill="none" stroke={faceInk} strokeWidth="5.5" strokeLinecap="round" />
-                <path d="M148 77 Q162 82 176 78" fill="none" stroke={faceInk} strokeWidth="5.5" strokeLinecap="round" />
+                <path d="M78 78 Q94 82 110 77" fill="none" stroke={faceInk} strokeWidth={isCompact ? 7.5 : 5.5} strokeLinecap="round" />
+                <path d="M146 77 Q162 82 178 78" fill="none" stroke={faceInk} strokeWidth={isCompact ? 7.5 : 5.5} strokeLinecap="round" />
                 {/* Peaceful closed curved eyelids with lashes */}
-                <path d="M76 98 Q94 110 112 98" fill="none" stroke={mouthInk} strokeWidth="6" strokeLinecap="round" />
-                <path d="M144 98 Q162 110 180 98" fill="none" stroke={mouthInk} strokeWidth="6" strokeLinecap="round" />
+                <path d="M74 98 Q94 112 114 98" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 8 : 6} strokeLinecap="round" />
+                <path d="M142 98 Q162 112 182 98" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 8 : 6} strokeLinecap="round" />
                 {/* Cute translucent sleep bubble with glint */}
-                <circle cx="134" cy="116" r="9" fill="#E0F2FE" fillOpacity="0.8" stroke="#38BDF8" strokeWidth="1.8" />
-                <circle cx="131" cy="113" r="2.5" fill="#FFFFFF" />
+                <circle cx="134" cy="116" r={isCompact ? 11 : 9} fill="#E0F2FE" fillOpacity="0.85" stroke="#38BDF8" strokeWidth="2" />
+                <circle cx="131" cy="113" r="3" fill="#FFFFFF" />
                 {/* Bold gold floating Zzz */}
-                <text className="otty-float-z1" x="188" y="64" fontSize="20" fill="#FBBF24" stroke="#D97706" strokeWidth="0.8" fontWeight="900">Z</text>
-                <text className="otty-float-z2" x="204" y="46" fontSize="15" fill="#FBBF24" stroke="#D97706" strokeWidth="0.8" fontWeight="900">z</text>
+                <text className="otty-float-z1" x="188" y="64" fontSize={isCompact ? 26 : 20} fill="#FBBF24" stroke="#D97706" strokeWidth="1" fontWeight="900">Z</text>
+                <text className="otty-float-z2" x="208" y="44" fontSize={isCompact ? 19 : 15} fill="#FBBF24" stroke="#D97706" strokeWidth="0.9" fontWeight="900">z</text>
               </g>
             )}
 
             {expr === "suspicious" && (
               <g id="face-suspicious">
                 {/* One eyebrow pressed low and flat, one raised high skeptically */}
-                <path d="M76 80 L108 79" fill="none" stroke={faceInk} strokeWidth="6.5" strokeLinecap="round" />
-                <path d="M148 64 Q164 56 180 65" fill="none" stroke={faceInk} strokeWidth="6.5" strokeLinecap="round" />
-                {/* Left eye glaring sideways */}
-                <path d="M74 96 Q94 84 114 96 Q94 108 74 96 Z" fill="#FFFFFF" />
-                <ellipse cx="85" cy="96" rx="9" ry="8.5" fill="#0F172A" />
-                <circle cx="83" cy="93" r="2.8" fill="#FFFFFF" />
-                <path d="M74 96 Q94 84 114 96" fill="none" stroke={mouthInk} strokeWidth="3.5" />
-                {/* Right eye squinched into narrow cynical slit */}
-                <path d="M144 96 Q162 88 180 96 Q162 104 144 96 Z" fill="#FFFFFF" />
-                <ellipse cx="156" cy="96" rx="8" ry="7" fill="#0F172A" />
-                <circle cx="154" cy="93" r="2.4" fill="#FFFFFF" />
-                <path d="M144 96 Q162 88 180 96" fill="none" stroke={mouthInk} strokeWidth="3.5" />
+                <path d="M74 80 L110 79" fill="none" stroke={faceInk} strokeWidth={isCompact ? 9 : 6.5} strokeLinecap="round" />
+                <path d="M146 62 Q164 54 182 64" fill="none" stroke={faceInk} strokeWidth={isCompact ? 9 : 6.5} strokeLinecap="round" />
+                <g className="otty-eye-blink">
+                  {/* Left eye glaring sideways */}
+                  <path d="M74 96 Q94 84 114 96 Q94 108 74 96 Z" fill="#FFFFFF" />
+                  <ellipse cx="85" cy="96" rx="9" ry="8.5" fill="#0F172A" />
+                  <circle cx="83" cy="93" r="3" fill="#FFFFFF" />
+                  <path d="M74 96 Q94 84 114 96" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 5 : 3.5} />
+                  {/* Right eye squinched into narrow cynical slit */}
+                  <path d="M144 96 Q162 88 180 96 Q162 104 144 96 Z" fill="#FFFFFF" />
+                  <ellipse cx="156" cy="96" rx="8" ry="7" fill="#0F172A" />
+                  <circle cx="154" cy="93" r="2.5" fill="#FFFFFF" />
+                  <path d="M144 96 Q162 88 180 96" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 5 : 3.5} />
+                </g>
                 {/* Crooked skeptical side-mouth */}
-                <path d="M114 125 Q126 122 136 125 Q142 127 146 119" fill="none" stroke={mouthInk} strokeWidth="5" strokeLinecap="round" />
+                <path d="M112 125 Q126 121 136 125 Q143 128 148 118" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 7 : 5} strokeLinecap="round" />
               </g>
             )}
 
             {expr === "proud" && (
               <g id="face-proud">
                 {/* Confident arched proud brows */}
-                <path d="M76 64 Q92 56 108 65" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
-                <path d="M148 65 Q164 56 180 64" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
-                {/* Star sparkle in left eye */}
-                <circle cx="94" cy="96" r="19" fill="#FFFFFF" />
-                <circle cx="95" cy="96" r="13" fill="#0F172A" />
-                <path d="M95 87 L97 93 L103 95 L97 97 L95 103 L93 97 L87 95 L93 93 Z" fill="#FFFFFF" />
-                <circle cx="101" cy="101" r="2.2" fill="var(--botColorLight, #7DD3FC)" />
-                {/* Star sparkle in right eye */}
-                <circle cx="162" cy="96" r="19" fill="#FFFFFF" />
-                <circle cx="161" cy="96" r="13" fill="#0F172A" />
-                <path d="M161 87 L163 93 L169 95 L163 97 L161 103 L159 97 L153 95 L159 93 Z" fill="#FFFFFF" />
-                <circle cx="167" cy="101" r="2.2" fill="var(--botColorLight, #7DD3FC)" />
+                <path d="M74 62 Q92 54 110 63" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8.5 : 6} strokeLinecap="round" />
+                <path d="M146 63 Q164 54 182 62" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8.5 : 6} strokeLinecap="round" />
+                <g className="otty-eye-blink">
+                  {/* Star sparkle in left eye */}
+                  <circle cx="94" cy="96" r="19" fill="#FFFFFF" />
+                  <circle cx="95" cy="96" r="13" fill="#0F172A" />
+                  <path d="M95 86 L97 93 L104 95 L97 97 L95 104 L93 97 L86 95 L93 93 Z" fill="#FFFFFF" />
+                  <circle cx="101" cy="101" r="2.5" fill="var(--botColorLight, #7DD3FC)" />
+                  {/* Star sparkle in right eye */}
+                  <circle cx="162" cy="96" r="19" fill="#FFFFFF" />
+                  <circle cx="161" cy="96" r="13" fill="#0F172A" />
+                  <path d="M161 86 L163 93 L170 95 L163 97 L161 104 L159 97 L152 95 L159 93 Z" fill="#FFFFFF" />
+                  <circle cx="167" cy="101" r="2.5" fill="var(--botColorLight, #7DD3FC)" />
+                </g>
                 {/* Blushing proud cheeks */}
-                <ellipse cx="72" cy="112" rx="10" ry="5.5" fill="#FB7185" opacity="0.65" />
-                <ellipse cx="184" cy="112" rx="10" ry="5.5" fill="#FB7185" opacity="0.65" />
+                <ellipse cx="70" cy="112" rx={isCompact ? 12 : 10} ry={isCompact ? 7 : 5.5} fill="#FB7185" opacity="0.75" />
+                <ellipse cx="186" cy="112" rx={isCompact ? 12 : 10} ry={isCompact ? 7 : 5.5} fill="#FB7185" opacity="0.75" />
                 {/* Broad confident beaming smile */}
-                <path d="M110 120 Q128 136 146 120" fill="none" stroke={mouthInk} strokeWidth="6" strokeLinecap="round" />
+                <path d="M108 120 Q128 138 148 120" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 8 : 6} strokeLinecap="round" />
                 {/* Gold star shine glint next to eye */}
-                <path d="M174 74 L177 80 L183 83 L177 86 L174 92 L171 86 L165 83 L171 80 Z" fill="#FBBF24" />
+                <path className="otty-star-glint" d="M174 72 L178 79 L185 82 L178 85 L174 92 L170 85 L163 82 L170 79 Z" fill="#FBBF24" />
               </g>
             )}
 
             {expr === "upset" && (
               <g id="face-upset">
-                <path d="M78 82 Q92 74 106 84" fill="none" stroke={faceInk} strokeWidth="6.5" strokeLinecap="round" />
-                <path d="M150 84 Q164 74 178 82" fill="none" stroke={faceInk} strokeWidth="6.5" strokeLinecap="round" />
-                <circle cx="94" cy="96" r="19" fill="#FFFFFF" />
-                <circle cx="96" cy="98" r="11" fill="#0F172A" />
-                <circle cx="93" cy="94" r="4" fill="#FFFFFF" />
-                <circle cx="162" cy="96" r="19" fill="#FFFFFF" />
-                <circle cx="160" cy="98" r="11" fill="#0F172A" />
-                <circle cx="157" cy="94" r="4" fill="#FFFFFF" />
-                <path d="M112 128 Q128 114 144 128" fill="none" stroke={mouthInk} strokeWidth="6" strokeLinecap="round" />
+                <path d="M76 84 Q92 74 108 84" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8.5 : 6.5} strokeLinecap="round" />
+                <path d="M148 84 Q164 74 180 84" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8.5 : 6.5} strokeLinecap="round" />
+                <g className="otty-eye-blink">
+                  <circle cx="94" cy="96" r="19" fill="#FFFFFF" />
+                  <circle cx="96" cy="98" r="11" fill="#0F172A" />
+                  <circle cx="93" cy="94" r="4" fill="#FFFFFF" />
+                  <circle cx="162" cy="96" r="19" fill="#FFFFFF" />
+                  <circle cx="160" cy="98" r="11" fill="#0F172A" />
+                  <circle cx="157" cy="94" r="4" fill="#FFFFFF" />
+                </g>
+                <path d="M110 128 Q128 114 146 128" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 8 : 6} strokeLinecap="round" />
               </g>
             )}
 
             {expr === "idle" && (
               <g id="face-idle">
-                <path d="M78 72 Q92 65 106 72" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
-                <path d="M150 72 Q164 65 178 72" fill="none" stroke={faceInk} strokeWidth="6" strokeLinecap="round" />
+                <path d="M76 70 Q92 63 108 70" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8 : 6} strokeLinecap="round" />
+                <path d="M148 70 Q164 63 180 70" fill="none" stroke={faceInk} strokeWidth={isCompact ? 8 : 6} strokeLinecap="round" />
                 <g className="otty-eye-blink">
-                  <circle cx="94" cy="96" r="19" fill="#FFFFFF" />
-                  <circle cx="96" cy="97" r="12.5" fill="#0F172A" />
-                  <circle cx="92" cy="92" r="4.5" fill="#FFFFFF" />
-                  <circle cx="100" cy="101" r="2" fill="var(--botColorLight, #7DD3FC)" />
-                  <circle cx="162" cy="96" r="19" fill="#FFFFFF" />
-                  <circle cx="160" cy="97" r="12.5" fill="#0F172A" />
-                  <circle cx="156" cy="92" r="4.5" fill="#FFFFFF" />
-                  <circle cx="164" cy="101" r="2" fill="var(--botColorLight, #7DD3FC)" />
+                  <circle cx="94" cy="96" r="19.5" fill="#FFFFFF" />
+                  <circle cx="96" cy="97" r="13" fill="#0F172A" />
+                  <circle cx="92" cy="91" r="5" fill="#FFFFFF" />
+                  <circle cx="100" cy="101" r="2.5" fill="var(--botColorLight, #7DD3FC)" />
+                  <circle cx="162" cy="96" r="19.5" fill="#FFFFFF" />
+                  <circle cx="160" cy="97" r="13" fill="#0F172A" />
+                  <circle cx="156" cy="91" r="5" fill="#FFFFFF" />
+                  <circle cx="164" cy="101" r="2.5" fill="var(--botColorLight, #7DD3FC)" />
                 </g>
-                <path d="M112 118 Q128 132 144 118" fill="none" stroke={mouthInk} strokeWidth="6" strokeLinecap="round" />
+                <path d="M110 118 Q128 134 146 118" fill="none" stroke={mouthInk} strokeWidth={isCompact ? 7.5 : 6} strokeLinecap="round" />
               </g>
             )}
           </g>
 
           {/* Belly screen window */}
-          <path id="belly-window" d="M82 154 C82 142, 174 142, 174 154 L174 176 C174 198, 154 210, 128 210 C102 210, 82 198, 82 176 Z" fill={"url(#" + bellyGradId + ")"} stroke="var(--botColorLight, #7DD3FC)" strokeWidth="3" />
-
-          {/* Circuit traces */}
-          <g id="circuit-traces" stroke="var(--botColorLight, #38BDF8)" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M114 174 L96 174 L96 160" />
-            <path d="M142 174 L160 174 L160 188" />
-            <path d="M128 160 L128 148" />
-            <path d="M128 188 L128 202" />
-            <path d="M114 182 L102 192" />
-            <path d="M142 166 L154 156" />
+          <g id="belly-screen">
+            <rect
+              id="belly-window"
+              x="88"
+              y="136"
+              width="80"
+              height="60"
+              rx="18"
+              fill={"url(#" + bellyGradId + ")"}
+              stroke="var(--botColorLight, #38BDF8)"
+              strokeWidth="2.5"
+            />
+            {/* Embedded circuit traces */}
+            <path
+              id="circuit-traces"
+              d="M102 166 L118 166 L124 156 L138 156 M118 166 L124 176 L144 176"
+              fill="none"
+              stroke="var(--botColorLight, #7DD3FC)"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity="0.85"
+            />
+            {/* Microchip processor core */}
+            <rect id="chip-core" x="122" y="160" width="12" height="12" rx="2" fill="var(--botColorLight, #38BDF8)" />
           </g>
-          <g fill="var(--botColorLight, #7DD3FC)">
-            <circle cx="96" cy="159" r="2.6" />
-            <circle cx="160" cy="189" r="2.6" />
-            <circle cx="128" cy="147" r="2.6" />
-            <circle cx="128" cy="203" r="2.6" />
-            <circle cx="101" cy="193" r="2.6" />
-            <circle cx="155" cy="155" r="2.6" />
-          </g>
 
-          {/* Glowing central core chip */}
-          <rect id="chip-core" x="114" y="160" width="28" height="28" rx="4" fill="var(--botColorLight, #38BDF8)" stroke="#E0F2FE" strokeWidth="1.8" />
-          <rect x="121" y="167" width="14" height="14" rx="2" fill="var(--botColorDark, #0284C7)" />
-
-          {/* Chest badge */}
-          <g transform="translate(164, 126)">
-            <circle cx="0" cy="0" r="21" fill={"url(#" + badgeGradId + ")"} stroke="#FEF3C7" strokeWidth="2" />
-            <circle cx="0" cy="0" r="17.5" fill="#0F172A" />
-            <circle cx="0" cy="-5" r="3" fill="var(--botColorLight, #38BDF8)" />
-            <circle cx="-6" cy="1" r="2.2" fill="var(--botColorLight, #7DD3FC)" />
-            <circle cx="6" cy="1" r="2.2" fill="var(--botColorLight, #7DD3FC)" />
-            <line x1="0" y1="-2" x2="-5" y2="0" stroke="var(--botColorLight, #38BDF8)" strokeWidth="1.5" />
-            <line x1="0" y1="-2" x2="5" y2="0" stroke="var(--botColorLight, #38BDF8)" strokeWidth="1.5" />
-            <text x="0" y="11" textAnchor="middle" fill="#FFFFFF" fontFamily="system-ui, -apple-system, sans-serif" fontSize="6.2" fontWeight="800" letterSpacing="0.4">OTECH</text>
+          {/* Gold chest emblem badge */}
+          <g id="chest-badge">
+            <circle cx="128" cy="142" r="6" fill={"url(#" + badgeGradId + ")"} stroke="#B45309" strokeWidth="0.8" />
+            <polygon points="128,138 130,141.5 133.5,142 131,144 131.5,147 128,145.5 124.5,147 125,144 122.5,142 126,141.5" fill="#FFFFFF" />
           </g>
         </g>
       </svg>
