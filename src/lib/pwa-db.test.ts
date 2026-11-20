@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { isAppOnline, isElectronRuntime } from "./pwa-db";
 
 describe("PWA Environment & DB utilities", () => {
