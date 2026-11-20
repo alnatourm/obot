@@ -179,9 +179,11 @@ export function ServerPairingCard({ initialSession = null, initialPairingCodes =
     }
   }
 
+  const pairingUrl = offer?.url || (offer?.code ? (typeof window !== "undefined" && window.location.hostname && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1" ? `${window.location.protocol}//${window.location.hostname}:${window.location.port || "8799"}/pair#code=${offer.code}` : `http://192.168.1.153:8799/pair#code=${offer.code}`) : null);
+
   async function copyLink() {
-    if (!offer?.url) return;
-    const result = await copyText(offer.url);
+    if (!pairingUrl) return;
+    const result = await copyText(pairingUrl);
     if (result !== "empty") setCopied(result);
   }
 
@@ -199,9 +201,9 @@ export function ServerPairingCard({ initialSession = null, initialPairingCodes =
           ) : (
             <div className="flex flex-col items-start gap-4">
               {/* The code is the dialog's centre: the QR sits in the middle, and the words under it run the full width. */}
-              {offer.url && !forComputer ? (
+              {pairingUrl && !forComputer ? (
                 <div data-pair-qr="" className="self-center rounded-[12px] bg-white p-3 shadow-[inset_0_0_0_0.5px_var(--settings-edge)]">
-                  <QRCodeSVG value={offer.url} size={200} level="M" bgColor="#ffffff" fgColor="#111111" />
+                  <QRCodeSVG value={pairingUrl} size={200} level="M" bgColor="#ffffff" fgColor="#111111" />
                 </div>
               ) : null}
               {/* One 14/20 ink instruction, then 12/16 secondary notes. */}
@@ -221,7 +223,7 @@ export function ServerPairingCard({ initialSession = null, initialPairingCodes =
             </div>
           )}
           <div className="flex items-center justify-end gap-2">
-            {!expired && offer.url && (
+            {!expired && pairingUrl && (
               <button type="button" onClick={() => void copyLink()} className="ui-button mr-auto">
                 {t(copied === "copied" ? "remote.serverPairing.copied" : copied === "failed" ? "common.copyFailed" : "remote.serverPairing.copyLink")}
               </button>
