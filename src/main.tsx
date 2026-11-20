@@ -1,3 +1,4 @@
+import { registerPwaServiceWorker } from "./lib/pwa-register";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -27,6 +28,7 @@ applyFont(readFont());
 applySoftwareRendering();
 applyChatWidth(readChatWidth());
 startTheme();
+registerPwaServiceWorker();
 const pageLanguage = loadPageLanguage();
 
 // The app is its own chunk, so these pages don't parse it. Everywhere else its fetch starts now, alongside the session

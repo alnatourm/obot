@@ -1,3 +1,4 @@
+import { enqueueOfflineMessage, getOfflineQueue, isAppOnline, loadPwaSnapshot, removeOfflineMessage, savePwaSnapshot } from "@/lib/pwa-db";
 import { cloudAsleep, onCloudPower } from "../lib/cloud-power";
 import { api, ApiError, retryRequest, snapshotArrays } from "./api";
 import { loadOlderPage, MESSAGE_PAGE_SIZE, reduceOlderMessages } from "./message-history";
@@ -2055,6 +2056,45 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const showThreads = useShowThreads();
   const showThreadsRef = useRef(showThreads);
   showThreadsRef.current = showThreads;
+  
+  useEffect(() => {
+    let syncInProgress = false;
+    const drainOfflineQueue = async () => {
+      if (syncInProgress || !isAppOnline()) return;
+      syncInProgress = true;
+      try {
+        const queued = await getOfflineQueue();
+        if (!queued.length) return;
+        for (const msg of queued) {
+          try {
+            const endpoint = msg.groupId
+              ? `/api/groups/${msg.groupId}/messages`
+              : `/api/bots/${msg.botId}/messages`;
+            await api(endpoint, {
+              method: "POST",
+              body: JSON.stringify({
+                text: msg.text,
+                threadId: msg.threadId,
+                sendId: msg.sendId,
+                replyToId: msg.replyToId,
+              }),
+            });
+            if (msg.id !== undefined) await removeOfflineMessage(msg.id);
+          } catch (err) {
+            console.warn("[PWA-Sync] Queue item sync paused, network not ready:", err);
+            break;
+          }
+        }
+      } finally {
+        syncInProgress = false;
+      }
+    };
+
+    window.addEventListener("online", drainOfflineQueue);
+    void drainOfflineQueue();
+    return () => window.removeEventListener("online", drainOfflineQueue);
+  }, []);
+
   const clearChatError = useCallback(() => {
     rawDispatch({ type: "error", message: null });
   }, []);
@@ -2393,6 +2433,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               }
             })
             .catch((error) => {
+              if (!isAppOnline() || (error instanceof TypeError && error.message.includes("fetch"))) {
+                void enqueueOfflineMessage({
+                  botId: action.botId,
+                  text: action.text,
+                  threadId,
+                  sendId,
+                  replyToId: action.replyToId,
+                });
+                return;
+              }
               if (threadId) {
                 rawDispatch({ type: "optimisticMessageRemoved", threadId, sendId });
               }
@@ -2650,6 +2700,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               }
             })
             .catch((error) => {
+              if (!isAppOnline() || (error instanceof TypeError && error.message.includes("fetch"))) {
+                void enqueueOfflineMessage({
+                  groupId: action.groupId,
+                  text: action.text,
+                  threadId,
+                  sendId,
+                  replyToId: action.replyToId,
+                });
+                return;
+              }
               if (threadId) {
                 rawDispatch({ type: "optimisticMessageRemoved", threadId, sendId });
               }
@@ -2980,21 +3040,44 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })
         .catch(() => {});
       const chat = () =>
-        api(`/api/bots?messages=${MESSAGE_PAGE_SIZE}`).then((answer) => snapshotArrays(answer, "bots")).then(({ bots, groups, sections, computerControl, botQueuedMessages }) => {
-          if (!alive) return;
-          rawDispatch({
-            type: "hydrate",
-            bots,
-            groups: groups ?? [],
-            sections: sections ?? [],
-            computerControl: computerControl ?? {},
-            botQueuedMessages,
-            preserveNavigation: selectionRevision.current !== navigationAtStart,
-            navigationSince,
-            taskIdsAtStart,
-            resumeId: readLastConversation() ?? undefined,
+        api(`/api/bots?messages=${MESSAGE_PAGE_SIZE}`)
+          .then((answer) => snapshotArrays(answer, "bots"))
+          .then(({ bots, groups, sections, computerControl, botQueuedMessages }) => {
+            if (!alive) return;
+            void savePwaSnapshot({ bots, groups, sections, computerControl, botQueuedMessages });
+            rawDispatch({
+              type: "hydrate",
+              bots,
+              groups: groups ?? [],
+              sections: sections ?? [],
+              computerControl: computerControl ?? {},
+              botQueuedMessages,
+              preserveNavigation: selectionRevision.current !== navigationAtStart,
+              navigationSince,
+              taskIdsAtStart,
+              resumeId: readLastConversation() ?? undefined,
+            });
+          })
+          .catch(async (error) => {
+            const cached = await loadPwaSnapshot();
+            if (alive && cached && Array.isArray(cached.bots) && cached.bots.length > 0) {
+              console.log("[PWA-Offline] Loaded cached bots & chat history from IndexedDB");
+              rawDispatch({
+                type: "hydrate",
+                bots: cached.bots,
+                groups: cached.groups ?? [],
+                sections: cached.sections ?? [],
+                computerControl: cached.computerControl ?? {},
+                botQueuedMessages: cached.botQueuedMessages,
+                preserveNavigation: selectionRevision.current !== navigationAtStart,
+                navigationSince,
+                taskIdsAtStart,
+                resumeId: readLastConversation() ?? undefined,
+              });
+              return;
+            }
+            throw error;
           });
-        });
       const peripherals = peripheralParts.map((part) => ({
         key: part.key,
         load: () => loadPeripheral(part, false),
