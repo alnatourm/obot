@@ -74,7 +74,7 @@ export function shownDevices(devices: PairedDevice[], cloudHome: boolean): Paire
 }
 
 
-export function ServerPairingCard({ initialSession = null, initialPairingCodes = true, cloudHome = false, focusRequest = 0, team, teamPhoneBlocked = null, simple = false, reveal = true, placeName = "", forComputer = false }: { placeName?: string; /** True under "Your other computers": the code is for another computer, not a phone. */ forComputer?: boolean; initialSession?: SessionState | null; initialPairingCodes?: boolean; cloudHome?: boolean; focusRequest?: number; team?: string; teamPhoneBlocked?: string | null; simple?: boolean; /** False where another pairing flow owns the page's focus. */ reveal?: boolean }) {
+export function ServerPairingCard({ initialSession = null, initialPairingCodes = true, cloudHome = false, focusRequest = 0, team, teamPhoneBlocked = null, simple = false, reveal = true, placeName = "", forComputer = false, webPwa = false }: { placeName?: string; /** True under "Your other computers": the code is for another computer, not a phone. */ forComputer?: boolean; webPwa?: boolean; initialSession?: SessionState | null; initialPairingCodes?: boolean; cloudHome?: boolean; focusRequest?: number; team?: string; teamPhoneBlocked?: string | null; simple?: boolean; /** False where another pairing flow owns the page's focus. */ reveal?: boolean }) {
   const [session, setSession] = useState<SessionState | null>(initialSession);
   const [pairingCodes, setPairingCodes] = useState(initialPairingCodes);
   const [computerName, setComputerName] = useState<string | null>(null);
@@ -126,7 +126,7 @@ export function ServerPairingCard({ initialSession = null, initialPairingCodes =
     return () => clearInterval(timer);
   }, [offer]);
 
-  const pairLabel = t(forComputer ? "devices.computers.pairButton" : "phone.pair.button");
+  const pairLabel = webPwa ? "Pair browser / PWA" : t(forComputer ? "devices.computers.pairButton" : "phone.pair.button");
   if (team && session?.kind === "session" && session.team) {
     return (
       <div ref={root} tabIndex={-1} data-phone-pairing="server" className="scroll-mt-4 rounded-xl focus:outline-none">
@@ -139,7 +139,7 @@ export function ServerPairingCard({ initialSession = null, initialPairingCodes =
     const reason = t(pairingCodes ? "remote.serverPairing.chatOnlyShort" : "remote.serverPairing.portalChatOnly");
     return (
       <div ref={root} tabIndex={-1} data-phone-pairing="server" className="flex scroll-mt-4 flex-col gap-6 focus:outline-none">
-        <SettingsGroup block="pair">
+        <SettingsGroup label={webPwa ? "Web & Mobile PWA Pairing" : undefined} block={webPwa ? "pwa-pair" : "pair"}>
           <SettingsRows>
             <PairRow reason={reason}>
               <button type="button" aria-disabled="true" data-phone-pairing-action={reveal ? "" : undefined} data-settings-drop="" title={reason} className="ui-button ui-button-primary opacity-40">{pairLabel}</button>
@@ -150,7 +150,7 @@ export function ServerPairingCard({ initialSession = null, initialPairingCodes =
       </div>
     );
   }
-  const dialogTitle = forComputer ? t("devices.computers.pairTitle") : t("phone.pair.dialogTitle", { place: placeName });
+  const dialogTitle = webPwa ? "Pair a web browser or mobile PWA" : forComputer ? t("devices.computers.pairTitle") : t("phone.pair.dialogTitle", { place: placeName });
   const expired = offer ? offer.expiresAt <= now : false;
   const listed = shownDevices(devices, cloudHome);
 
@@ -206,7 +206,7 @@ export function ServerPairingCard({ initialSession = null, initialPairingCodes =
               ) : null}
               {/* One 14/20 ink instruction, then 12/16 secondary notes. */}
               <div className="flex flex-col gap-1" data-pair-instructions="">
-                {forComputer ? <p className="text-[14px] leading-5 text-ink">{t("devices.computers.typeCode", { app: productName() })}</p> : offer.url ? <>
+                {webPwa ? <><p className="text-[14px] leading-5 text-ink">Scan with your phone camera to open and install the OTECH PWA, or enter the code on the web pairing page.</p><p className="text-[12px] leading-4 text-ink-secondary">Works once for any browser on your PC or mobile phone on the same network.</p></> : forComputer ? <p className="text-[14px] leading-5 text-ink">{t("devices.computers.typeCode", { app: productName() })}</p> : offer.url ? <>
                   <p className="text-[14px] leading-5 text-ink">{t("phone.code.installAndScan", { app: productName() })}</p>
                   <p className="text-[12px] leading-4 text-ink-secondary">{t("phone.code.notCamera", { app: productName() })}</p>
                 </> : <p className="text-[14px] leading-5 text-ink">{t("phone.code.typeThis", { app: productName() })}</p>}
@@ -264,7 +264,7 @@ export function ServerPairingCard({ initialSession = null, initialPairingCodes =
           {!pairingCodes && <p data-server-pairing-portal className="px-4 text-[12px] leading-4 text-ink-secondary">{t("remote.serverPairing.portal")}</p>}
         </SettingsGroup>
       ) : (
-        <SettingsGroup label={t(pairingCodes ? "devices.paired" : "remote.serverPairing.portalDevices")} block="paired" actions={pairingCodes ? <span className="flex items-center gap-2">{choices}{pairButton}</span> : undefined}>
+        <SettingsGroup label={webPwa ? "Paired Web & PWA Devices" : t(pairingCodes ? "devices.paired" : "remote.serverPairing.portalDevices")} block={webPwa ? "pwa-paired" : "paired"} actions={pairingCodes ? <span className="flex items-center gap-2">{choices}{pairButton}</span> : undefined}>
             <SettingsRows icons>
               {listed.map((device) => (
                 <div key={device.id} className="flex min-h-16 items-center gap-3 px-4 py-3" data-paired-device={device.id}>
