@@ -7,6 +7,7 @@ import { appMountFor, gateServer, mcpStdioServer, type AppMount } from "../mcp-g
 import { AGENTS_ENV_HEADER, OWN_MCP_HTTP_PATH } from "../routes/own-mcp-http-path.ts";
 import { TOOL_SCHEMA_PROFILE_ENV, toolSchemaProfileFor, type ToolSchemaProfileId } from "../tool-schema-profile.ts";
 import { AGENTS_MCP_ENV } from "./agents-mcp-env.ts";
+import { requireMcpNodeCommand } from "../mcp-runtime.ts";
 import { OWN_APPS_SERVER } from "../../shared/own-apps.ts";
 import { shareToolBudget, TOOL_LIMIT_ENV, TOOL_LIMIT_HEADER } from "../tool-count-limit.ts";
 import { agentsToolList } from "./agents-mcp.ts";
@@ -26,7 +27,7 @@ export function turnStdioMcpServers(turn: SendTurnInput, options: { schemaProfil
   const servers: TurnStdioMcpServer[] = [];
   const observedCommands = new Map<string, AppMount>();
   const add = (name: string, server: { command: string; args: string[]; env?: Record<string, string> } | undefined) => {
-    if (server) servers.push({ name, command: server.command, args: server.args, env: server.env ?? {} });
+    if (server) { const command = server.command === process.execPath ? requireMcpNodeCommand() : server.command; servers.push({ name, command, args: server.args, env: server.env ?? {} }); }
   };
   add("agents", turn.integrations?.agents);
   add("composio", turn.integrations?.composio);

@@ -7,6 +7,7 @@ import { unbridgedServer } from "./drivers/agents-bridge.ts";
 import { GATE_APPS_ENV, REMOTE_MCP_APPS_ENV, type AppMount } from "./mcp-app-observer.ts";
 import { DEFAULT_RESULT_BUDGET, QUERY_TOOL_NAME } from "./mcp-trim.ts";
 import { REMOTE_MCP_CONFIG_ENV, remoteMcpSpec } from "./mcp-http.ts";
+import { requireMcpNodeCommand } from "./mcp-runtime.ts";
 import { SPAWNED_PROXIES } from "./proxy-paths.ts";
 import { TOOL_SCHEMA_PROFILE_ENV, type ToolSchemaProfileId } from "./tool-schema-profile.ts";
 
@@ -152,8 +153,9 @@ export function mcpStdioServer(server: unknown, options: StdioServerOptions = {}
     ...(directory ? { OMB_REMOTE_MCP_DIRECTORY: directory } : {}),
     ...(options.apps ? { [REMOTE_MCP_APPS_ENV]: JSON.stringify(options.apps) } : {}),
   };
+  const command = options.execPath ?? requireMcpNodeCommand();
   return {
-    command: options.execPath ?? process.execPath,
+    command,
     args: [SPAWNED_PROXIES.mcpRemote, ...(options.configEnvName ? ["--config-env", options.configEnvName] : [])],
     env: {
       ...options.nodeEnv,
@@ -222,7 +224,7 @@ export function gateServer(input: {
     throw new Error("Invalid private MCP gate configuration.");
   }
   return {
-    command: input.execPath ?? process.execPath,
+    command: input.execPath ?? requireMcpNodeCommand(),
     args: [SPAWNED_PROXIES.mcpGate, ...(input.configEnvName ? ["--config-env", input.configEnvName] : [])],
     env: {
       ...input.nodeEnv,

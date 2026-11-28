@@ -105,7 +105,7 @@ export function isAppLocked(state: OtechLicenseState): boolean {
 }
 
 /**
- * Verifies a key against https://license.smarthings.online/api/verify
+ * Verifies a key against https://license.otech.monster/api/verify
  * If offline/unreachable, checks cached license and allows 3-day grace period, then locks.
  */
 export async function verifyLicenseKey(
@@ -130,7 +130,7 @@ export async function verifyLicenseKey(
       const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
       const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
       const resp = await doFetch(
-        `https://license.smarthings.online/api/verify?key=${encodeURIComponent(normalizedKey)}`,
+        `https://license.otech.monster/api/verify?key=${encodeURIComponent(normalizedKey)}`,
         controller ? { signal: controller.signal } : {}
       );
       if (timeoutId) clearTimeout(timeoutId);
@@ -206,7 +206,7 @@ export async function verifyLicenseKey(
     };
   }
 
-  // If network error (can't reach license.smarthings.online), check cached license
+  // If network error (can't reach license.otech.monster), check cached license
   const current = getStoredLicense();
   if (current.key === normalizedKey && current.plan) {
     if (current.status === "revoked") {
