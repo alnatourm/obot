@@ -5,8 +5,8 @@ import { serverLine } from "./server-lines.ts";
 
 describe("serverLine", () => {
   it("writes the line in the language given, with its values filled in", () => {
-    expect(serverLine("de", "server.reports.sent", { report: "r-1" })).toBe("An das Obot-Team gesendet (Bericht r-1). Milind und Omkar bekommen ihn per E-Mail.");
-    expect(serverLine(undefined, "server.reports.sent", { report: "r-1" })).toBe("Sent to the Obot team (report r-1). Milind and Omkar get it by email.");
+    expect(serverLine("de", "server.reports.sent", { report: "r-1" })).toBe("An das OTECH-Team gesendet (Bericht r-1). Das OTECH-Team bekommt ihn per E-Mail.");
+    expect(serverLine(undefined, "server.reports.sent", { report: "r-1" })).toBe("Sent to the OTECH team (report r-1). The OTECH team gets it by email.");
     expect(serverLine("en", "server.reports.when.minutes", { count: 5 })).toBe("in about 5 minutes");
   });
 

@@ -1,6 +1,7 @@
 appId: com.otech.app
 productName: OTECH
 artifactName: OTECH-${version}-${arch}.${ext}
+copyright: Copyright © 2026 OTECH
 
 protocols:
   - name: OTECH package install
@@ -164,6 +165,7 @@ dmg:
       path: /Applications
 
 win:
+  publisherName: "OTECH"
   target:
     - target: nsis
       arch: x64
@@ -231,7 +233,7 @@ linux:
   executableName: obot
   synopsis: Your own team of AI bots, in a chat app
   description: A local-first chat app for running a team of AI agents.
-  maintainer: Milind Soni <46266943+alnatourm@users.noreply.github.com>
+  maintainer: OTECH <46266943+alnatourm@users.noreply.github.com>
   vendor: OTECH
   syncDesktopName: true
   # The reviewed x64 CLI runtime is staged before packaging and remains

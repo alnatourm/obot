@@ -424,7 +424,7 @@ const fields = execFileSync(
 for (const expected of [
   "Package: obot",
   "Architecture: amd64",
-  "Maintainer: Milind Soni",
+  "Maintainer: OTECH",
   "Section: utils",
   "Priority: optional",
 ]) {
