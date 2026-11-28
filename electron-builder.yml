@@ -165,7 +165,6 @@ dmg:
       path: /Applications
 
 win:
-  publisherName: "OTECH"
   target:
     - target: nsis
       arch: x64
