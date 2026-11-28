@@ -1,4 +1,4 @@
-ï»¿// Packets are built and read by hand, so the wire format is tested against the
+// Packets are built and read by hand, so the wire format is tested against the
 // format rather than against our own encoder.
 import { createSocket } from "node:dgram";
 import { EventEmitter } from "node:events";
@@ -26,15 +26,15 @@ import {
 } from "../src/mdns.ts";
 
 const service: ServiceInfo = {
-  name: "Milind's computer",
+  name: "User's computer",
   type: "_obot._tcp",
   port: 8800,
   host: "obot-1a2b3c4d.local",
   addresses: ["192.168.1.42"],
-  txt: ["v=1", "name=Milind's computer"],
+  txt: ["v=1", "name=User's computer"],
 };
 
-const INSTANCE = "Milind's computer._obot._tcp.local";
+const INSTANCE = "User's computer._obot._tcp.local";
 const SERVICE_NAME = "_obot._tcp.local";
 
 function query(name: string, type: number, opts: { id?: number; unicast?: boolean } = {}): Buffer {
@@ -139,7 +139,7 @@ describe("wire format", () => {
     expect(parsed.answerCount).toBe(4);
 
     const [ptrRec, srvRec, txtRec, aRec] = parsed.records;
-    // The service PTR is shared: RFC 6762 Â§10.2 forbids the cache-flush bit on it.
+    // The service PTR is shared: RFC 6762 §10.2 forbids the cache-flush bit on it.
     expect(ptrRec.klass).toBe(0x0001);
     for (const record of [srvRec, txtRec, aRec]) expect(record.klass).toBe(0x8001);
 
@@ -162,7 +162,7 @@ describe("wire format", () => {
     const parsed = parseResponse(encodeResponse(announcement(service), [], { ttl: 0 }));
     expect(parsed.records).toHaveLength(4);
     for (const record of parsed.records) expect(record.ttl).toBe(0);
-    // TTL 0 withdraws a shared record (Â§10.1), not the flush bit.
+    // TTL 0 withdraws a shared record (§10.1), not the flush bit.
     expect(parsed.records.find((r) => r.type === TYPE.PTR)!.klass).toBe(0x0001);
   });
 
@@ -171,7 +171,7 @@ describe("wire format", () => {
     const { id, questions } = decodeMessage(query(SERVICE_NAME, TYPE.PTR, { id: 42 }))!;
     const parsed = parseResponse(encodeResponse([ptr], [srv, txt, ...addresses], { id, questions, legacy: true }));
 
-    // RFC 6762 Â§6.7: a legacy resolver has no mDNS cache and reads the top
+    // RFC 6762 §6.7: a legacy resolver has no mDNS cache and reads the top
     // class bit as part of the class.
     expect(parsed.id).toBe(42);
     expect(parsed.questionCount).toBe(1);
@@ -179,7 +179,7 @@ describe("wire format", () => {
     for (const record of parsed.records) expect(record.klass).toBe(0x0001);
   });
 
-  it("leaves the enumeration PTR unflushed too â€” it is shared widest of all", () => {
+  it("leaves the enumeration PTR unflushed too — it is shared widest of all", () => {
     const { answers } = answersFor(decodeMessage(query(SERVICE_ENUMERATION, TYPE.PTR))!, service);
     const [record] = parseResponse(encodeResponse(answers)).records;
     expect(record).toMatchObject({ name: SERVICE_ENUMERATION, type: TYPE.PTR, klass: 0x0001 });
@@ -238,17 +238,17 @@ describe("naming", () => {
   it("keeps an instance name to a single valid label", () => {
     expect(dnsLabel("Dr. Smith's computer")).toBe("Dr  Smith's computer");
     expect(dnsLabel("x".repeat(200)).length).toBeLessThanOrEqual(63);
-    expect(Buffer.byteLength(dnsLabel("Ã©".repeat(60)), "utf8")).toBeLessThanOrEqual(63);
+    expect(Buffer.byteLength(dnsLabel("é".repeat(60)), "utf8")).toBeLessThanOrEqual(63);
     expect(dnsLabel("")).toBe("Obot");
     expect(dnsLabel("   ")).toBe("Obot");
   });
 
   it("claims a host name the system responder will not fight us for", () => {
-    const name = defaultHostName("Milinds-MacBook-Pro");
+    const name = defaultHostName("Users-MacBook-Pro");
     expect(name).toMatch(/^obot-[0-9a-f]{8}\.local$/);
-    expect(defaultHostName("Milinds-MacBook-Pro")).toBe(name);
+    expect(defaultHostName("Users-MacBook-Pro")).toBe(name);
     expect(defaultHostName("another-machine")).not.toBe(name);
-    expect(name).not.toContain("Milinds-MacBook-Pro");
+    expect(name).not.toContain("Users-MacBook-Pro");
   });
 
   it("publishes only routable IPv4 addresses", () => {
@@ -306,7 +306,7 @@ describe("MdnsResponder", () => {
       const port = responder.address()!;
       const parsed = parseResponse(await askResponder(port, query(SERVICE_NAME, TYPE.PTR, { id: 42 })));
 
-      // Â§6.7 also caps a legacy reply's TTL at 10 s, which the responder does
+      // §6.7 also caps a legacy reply's TTL at 10 s, which the responder does
       // not yet meet; not asserted here.
       expect(parsed.records.length).toBeGreaterThan(1);
       for (const record of parsed.records) expect(record.klass).toBe(0x0001);
@@ -490,7 +490,7 @@ describe("cache-flush policy on the wire", () => {
   });
 
   // The source port splits QU from legacy: a QU asker on 5353 has an mDNS cache
-  // (Â§5.4), a legacy resolver does not (Â§6.7).
+  // (§5.4), a legacy resolver does not (§6.7).
   const askDirectly = async (fromPort: number) => {
     const socket = new FakeSocket();
     const responder = new MdnsResponder({ socketFactory: () => socket });
@@ -649,7 +649,7 @@ describe("lanAddresses", () => {
     expect(
       lanAddresses({
         "vEthernet (WSL)": [ipv4("172.19.96.1")],
-        "ä»¥å¤ªç½‘": [ipv4("192.168.0.9")],
+        "???": [ipv4("192.168.0.9")],
       }),
     ).toEqual(["192.168.0.9", "172.19.96.1"]);
   });
@@ -722,7 +722,7 @@ describe("clampBytes", () => {
   });
 
   it("counts bytes, not characters", () => {
-    const cjk = "å°ç†Š".repeat(60); // 2 chars, 6 bytes, x60
+    const cjk = "??".repeat(60); // 2 chars, 6 bytes, x60
     expect(cjk.length).toBe(120);
     const clamped = clampBytes(cjk, 200);
     expect(Buffer.byteLength(clamped, "utf8")).toBeLessThanOrEqual(200);
@@ -732,7 +732,7 @@ describe("clampBytes", () => {
   it("never cuts a character in half", () => {
     const clamped = clampBytes("abc\u{1F600}", 6);
     expect(clamped).toBe("abc");
-    expect(clamped).not.toContain("ï¿½");
+    expect(clamped).not.toContain("?");
     expect(clampBytes("\u{1F600}", 4)).toBe("\u{1F600}");
     expect(clampBytes("\u{1F600}", 3)).toBe("");
   });
