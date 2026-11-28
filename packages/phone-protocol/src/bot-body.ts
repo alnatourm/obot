@@ -7,12 +7,17 @@ import { CARVED_BODY_IDS, DIWALI_BODY_IDS, HALLOWEEN_BODY_IDS, type CarvedBodyId
 import { OBJECT_BODY_IDS, type ObjectBodyId } from "./object-bodies.ts";
 import type { MausColor } from "./wire.ts";
 
-export const BOT_BODY_IDS = [...MASCOT_BODY_IDS, ...CARVED_BODY_IDS, ...OBJECT_BODY_IDS] as const;
+/** OTECH's own mascot, drawn by the OTTY renderer (not the shared engine). */
+export const OTTY_BODY_IDS = ["otty"] as const;
+
+export type OttyBodyId = (typeof OTTY_BODY_IDS)[number];
+
+export const BOT_BODY_IDS = [...MASCOT_BODY_IDS, ...CARVED_BODY_IDS, ...OBJECT_BODY_IDS, ...OTTY_BODY_IDS] as const;
 
 export type BotBodyId = (typeof BOT_BODY_IDS)[number];
 
 /** The bodies a look picker always offers, in its order: the shapes, then the objects. */
-export const EVERYDAY_BODY_IDS = [...MASCOT_BODY_IDS, ...OBJECT_BODY_IDS] as const;
+export const EVERYDAY_BODY_IDS = [...MASCOT_BODY_IDS, ...OBJECT_BODY_IDS, ...OTTY_BODY_IDS] as const;
 
 export const botBodySchema = z.enum(BOT_BODY_IDS);
 
@@ -23,6 +28,10 @@ export function botBodyId(value: unknown): BotBodyId {
 
 export function isCarvedBody(value: unknown): value is CarvedBodyId {
   return (CARVED_BODY_IDS as readonly unknown[]).includes(value);
+}
+
+export function isOttyBody(value: unknown): value is OttyBodyId {
+  return (OTTY_BODY_IDS as readonly unknown[]).includes(value);
 }
 
 export function isObjectBody(value: unknown): value is ObjectBodyId {
