@@ -4,6 +4,8 @@ import { CLOUD_LINK_SETTINGS, openBot, StoreProvider, useStore } from "@/state/s
 import { nextShortcutBot, shortcutBots, shownBotIds } from "@/lib/sidebar-shortcut-order";
 import { useShowThreads } from "@/lib/thread-preferences";
 import { useWelcomeViewer, WelcomeGate } from "@/components/onboarding/WelcomeGate";
+import { OtechPlanGate } from "@/components/onboarding/OtechPlanGate";
+import { useOtechLicense } from "@/lib/otech-license";
 import { MausBotWelcome } from "@/components/MausBotWelcome";
 import { NewBotNameHost } from "@/components/NewBotName";
 import { MemberApps } from "@/components/MemberApps";
@@ -583,6 +585,16 @@ function Application() {
     initAnalytics();
   }, []);
   const viewer = useWelcomeViewer();
+  const { isLocked } = useOtechLicense();
+  const [workspaceReady, setWorkspaceReady] = useState(!isLocked);
+  // Nothing of the workspace loads until a valid OTECH license is on this device.
+  if (isLocked || !workspaceReady) {
+    return (
+      <DesktopCapabilitiesProvider>
+        <OtechPlanGate onUnlocked={() => setWorkspaceReady(true)} />
+      </DesktopCapabilitiesProvider>
+    );
+  }
   return (
     <DesktopCapabilitiesProvider>
       <StoreProvider>
