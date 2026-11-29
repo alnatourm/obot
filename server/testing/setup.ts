@@ -5,8 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach } from "vitest";
 
+import { setOttyOnly } from "../../shared/bot-body.ts";
+
 import { removeTempDir } from "./cleanup.ts";
 import { noHostContainerEnv } from "./container-env.ts";
+
+// OTECH ships OTTY as its only avatar body; the upstream body-catalog tests run against the full catalog.
+setOttyOnly(false);
 
 const home = mkdtempSync(join(tmpdir(), "omb-test-home-"));
 process.env.HOME = home;

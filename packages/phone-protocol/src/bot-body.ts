@@ -22,8 +22,29 @@ export const EVERYDAY_BODY_IDS = [...MASCOT_BODY_IDS, ...OBJECT_BODY_IDS, ...OTT
 export const botBodySchema = z.enum(BOT_BODY_IDS);
 
 /** Runtime-safe read of an untrusted persisted or streamed body id. */
+let ottyOnly = true;
+
+/** OTECH ships one avatar body, OTTY. Bots saved with another body still load; they are drawn as OTTY. */
+export function isOttyOnly(): boolean {
+  return ottyOnly;
+}
+
+/** Tests of the upstream body catalog turn this off (server/testing/setup.ts). */
+export function setOttyOnly(value: boolean): void {
+  ottyOnly = value;
+}
+
+export function defaultBotBody(): BotBodyId {
+  return ottyOnly ? "otty" : DEFAULT_MASCOT_BODY;
+}
+
+/** The bodies a person can pick for a bot. */
+export function pickableBodyIds(): readonly BotBodyId[] {
+  return ottyOnly ? OTTY_BODY_IDS : EVERYDAY_BODY_IDS;
+}
+
 export function botBodyId(value: unknown): BotBodyId {
-  return botBodySchema.safeParse(value).data ?? DEFAULT_MASCOT_BODY;
+  return botBodySchema.safeParse(value).data ?? defaultBotBody();
 }
 
 export function isCarvedBody(value: unknown): value is CarvedBodyId {

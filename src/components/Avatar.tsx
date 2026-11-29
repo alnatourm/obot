@@ -15,7 +15,7 @@ import { ACTIVE_STATES } from "./mascot-motion";
 import { MOTION_FACE, useBeatState } from "./mascot-beat";
 import { avatarCropRadius, botAvatarProfile, clampAvatarFocus, clampAvatarZoom, mascotBodyColorSchema, mascotFaceInk, mascotMaterialSchema, type BotAvatarCrop, type MascotFaceColor, type MascotMaterial } from "../../shared/bot-avatar";
 import { MASCOT_BODIES, botMascotBody } from "../../shared/mascot-bodies";
-import { isCarvedBody, isOttyBody, type BotBodyId } from "../../shared/bot-body";
+import { isCarvedBody, isOttyBody, isOttyOnly, type BotBodyId } from "../../shared/bot-body";
 import { engineBody } from "../../shared/object-bodies";
 import { useFestivalDress, wornBody } from "@/lib/festival-dress";
 import { t } from "@/lib/i18n";
@@ -97,6 +97,9 @@ export type MausAvatarProps = {
 
 function MausAvatarComponent(props: MausAvatarProps, ref: React.Ref<MausAvatarHandle>) {
   const { bodyId, color, size, state, motion, motionKey, gaze, trackPointer, animated, label, kind } = props;
+  if (isOttyOnly() || isOttyBody(bodyId)) {
+    return <OttyMascot ref={ref} color={color} faceColor={props.faceColor} state={state} size={size} label={label} animated={animated ?? false} />;
+  }
   if (isCarvedBody(bodyId)) {
     return (
       <CarvedAvatar
@@ -115,9 +118,6 @@ function MausAvatarComponent(props: MausAvatarProps, ref: React.Ref<MausAvatarHa
         kind={kind}
       />
     );
-  }
-  if (isOttyBody(bodyId)) {
-    return <OttyMascot ref={ref} color={color} faceColor={props.faceColor} state={state} size={size} label={label} animated={animated ?? false} />;
   }
   const definition = engineBody(bodyId);
   if (definition) {
