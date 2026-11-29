@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 describe("resolveLocale", () => {
-  const available = new Set(["en", "de", "pt-br", "zh", "zh-hant", "zh-tw"]);
+  const available = new Set(["en", "ar", "de", "es", "fr", "hi", "ja", "pt-BR"]);
 
   it("keeps a registered exact tag, case-insensitively", () => {
     expect(resolveLocale("pt-BR", available)).toBe("pt-br");
