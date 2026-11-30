@@ -217,6 +217,7 @@ describe("Antigravity sign-in lifecycle", () => {
     });
     try {
       expect((await instance.snapshot()).state).toBe("available");
+      expect(instance.authenticationMethod).toBe("browser");
       await expect(instance.startAuthentication!()).resolves.toMatchObject({ phase: "succeeded" });
       expect(authenticate).toHaveBeenCalledWith(
         expect.objectContaining({ executablePath: executable }),

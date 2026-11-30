@@ -204,6 +204,7 @@ export const AntigravityDriver: ProviderDriver<AcpConfig> = {
             },
           }
         : {}),
+      authenticationMethod: "browser" as const,
       startAuthentication: async () => {
         const { runtime, profile } = await runtimeAndProfile();
         return auth.start(runtime, profile);
