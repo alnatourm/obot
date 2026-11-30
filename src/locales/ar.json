@@ -7513,7 +7513,7 @@
   "connectors.closeAria": "إغلاق الإضافات",
   "connectors.disconnect": "قطع الاتصال",
   "connectors.disconnectAria": "قطع اتصال {account} عن {service}",
-  "connectors.disconnectConfirm": "قطع اتصال {identity} عن {service}؟ سيُلغى هذا الحساب فقط. حسابات {service} الأخرى ستبقى متصلة.",
+  "connectors.disconnectConfirm": "قطع اتصال {identity} عن {service}؟ سيُلغى حساب {service} هذا فقط. حسابات {service} الأخرى ستبقى متصلة.",
   "connectors.empty.errorDesc": "أعد محاولة التحقق من الاتصال قبل إضافة حساب آخر.",
   "connectors.empty.errorTitle": "تعذّر تحميل التطبيقات المتصلة",
   "connectors.empty.loadingDesc": "ستظهر حساباتك هنا فور انتهاء فحص الاتصال الآمن.",
