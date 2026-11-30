@@ -208,6 +208,7 @@ export const AntigravityDriver: ProviderDriver<AcpConfig> = {
         const { runtime, profile } = await runtimeAndProfile();
         return auth.start(runtime, profile);
       },
+      getAuthentication: async (flowId) => auth.get(flowId),
       completeAuthentication: async (flowId, callbackUrl) => auth.complete(flowId, callbackUrl),
       cancelAuthentication: async () => auth.cancel(),
       signOut: async () => {

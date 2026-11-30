@@ -9,7 +9,7 @@ import { writeFileAtomic } from "../atomic.ts";
 import { killCliTree, spawnCli } from "../procs.ts";
 import { botBox } from "../bot-box/box.ts";
 import type { BoxRelay } from "../bot-box/relay.ts";
-import type { ModelCatalog } from "../contracts.ts";
+import type { ModelCatalog, ProviderAuthenticationStatus } from "../contracts.ts";
 import type { ChildProcess } from "node:child_process";
 import type { AntigravityRuntime } from "./antigravity-runtime.ts";
 import { acpVariantOption, surveyModelVariants } from "./acp/config-options.ts";
@@ -689,12 +689,14 @@ interface AuthFlow {
   client: AntigravityAcpClient;
   relay: BoxRelay | null;
   completed: Promise<void>;
+  authorizationUrl: string;
   pending: { redirectUri: string; state: string };
   expiresAt: number;
 }
 
 export class AntigravityAuthController {
   private flow: AuthFlow | null = null;
+  private finished: { flowId: string; status: ProviderAuthenticationStatus } | null = null;
   private readonly onSignedIn: () => void;
 
   constructor(onSignedIn: () => void = () => {}) {
@@ -703,6 +705,7 @@ export class AntigravityAuthController {
 
   async start(runtime: AntigravityRuntime, profile: AntigravityProfile): Promise<AntigravityAuthStart> {
     this.cancel();
+    this.finished = null;
     let foundUrl!: (value: ReturnType<typeof parseAntigravityAuthorizationUrl>) => void;
     let failUrl!: (error: Error) => void;
     const urlPromise = new Promise<ReturnType<typeof parseAntigravityAuthorizationUrl>>((resolveUrl, reject) => {
@@ -749,11 +752,18 @@ export class AntigravityAuthController {
         client,
         relay,
         completed: authenticated,
+        authorizationUrl: outcome.request.authorizationUrl,
         pending: { redirectUri: outcome.request.redirectUri, state: outcome.request.state },
         expiresAt: Date.now() + AUTH_TIMEOUT_MS,
       };
       this.flow = flow;
-      void authenticated.then(() => this.onSignedIn(), () => {}).finally(() => {
+      void authenticated.then(() => {
+        this.finished = {
+          flowId: flow.id,
+          status: { phase: "succeeded", flowId: flow.id, authorizationUrl: null, expiresAt: null },
+        };
+        this.onSignedIn();
+      }, () => {}).finally(() => {
         if (this.flow === flow) this.flow = null;
         closeAll();
       });
@@ -767,6 +777,23 @@ export class AntigravityAuthController {
       closeAll();
       throw error;
     }
+  }
+
+  async get(flowId: string): Promise<ProviderAuthenticationStatus> {
+    if (this.finished?.flowId === flowId) return { ...this.finished.status };
+    const flow = this.flow;
+    if (!flowId || !flow || flow.id !== flowId) {
+      throw new Error("This Google sign-in is no longer available. Start again.");
+    }
+    if (Date.now() >= flow.expiresAt) {
+      return { phase: "expired", flowId, authorizationUrl: null, expiresAt: null };
+    }
+    return {
+      phase: "waiting",
+      flowId,
+      authorizationUrl: flow.authorizationUrl,
+      expiresAt: new Date(flow.expiresAt).toISOString(),
+    };
   }
 
   async complete(flowId: string, callbackUrl: string): Promise<void> {

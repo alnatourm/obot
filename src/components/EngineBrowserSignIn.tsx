@@ -1,8 +1,9 @@
-// A sign-in whose engine opens the person's browser itself (Mistral Vibe's ACP authenticate): the app starts the
-// flow, then only polls until the engine reports it done — there is no link or code to show.
+// A sign-in whose engine may open the browser itself (Mistral Vibe's ACP authenticate) or hand the app a link to
+// open (Antigravity's Google sign-in): the app starts the flow, opens any link the engine returned, then polls.
 import { useEffect, useRef, useState } from "react";
-import { Loader2, LogIn } from "lucide-react";
+import { ExternalLink, Loader2, LogIn } from "lucide-react";
 import { api, useStore } from "@/state/store";
+import { openExternalLink } from "@/lib/app-links";
 import { intlLocale, t } from "@/lib/i18n";
 import { engineSignedIn } from "@/lib/product-events";
 import { deviceFlowUnavailable, type DeviceSignInStatus } from "./DeviceSignIn";
@@ -15,9 +16,10 @@ function ended(phase: "failed" | "expired"): DeviceSignInStatus {
 }
 
 /** A start button, a spinner while the person finishes in their browser, and the outcome. */
-export function EngineBrowserSignIn({ instanceId, autoStart = false, onDone }: {
+export function EngineBrowserSignIn({ instanceId, autoStart = false, name, onDone }: {
   instanceId: string;
   autoStart?: boolean;
+  name?: string;
   onDone?: (signedIn: boolean) => void;
 }) {
   const { refreshInstances, refreshModels } = useStore();
@@ -26,7 +28,14 @@ export function EngineBrowserSignIn({ instanceId, autoStart = false, onDone }: {
   const started = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const base = `/api/instances/${encodeURIComponent(instanceId)}/auth`;
-  const failed = t("engineSetup.engineBrowser.failed");
+  const copy = {
+    start: name ? t("engineSetup.engineBrowser.startNamed", { name }) : t("engineSetup.engineBrowser.start"),
+    starting: name ? t("engineSetup.engineBrowser.startingNamed", { name }) : t("engineSetup.engineBrowser.starting"),
+    connected: name ? t("engineSetup.engineBrowser.connectedNamed", { name }) : t("engineSetup.engineBrowser.connected"),
+    failed: name ? t("engineSetup.engineBrowser.failedNamed", { name }) : t("engineSetup.engineBrowser.failed"),
+    expired: name ? t("engineSetup.engineBrowser.expiredNamed", { name }) : t("engineSetup.engineBrowser.expired"),
+  };
+  const failed = copy.failed;
 
   // The sign-in already succeeded: a failed catalog refresh must not read as a failed sign-in.
   const refresh = async () => {
@@ -76,6 +85,7 @@ export function EngineBrowserSignIn({ instanceId, autoStart = false, onDone }: {
       const { auth: next }: { auth: DeviceSignInStatus } = await api(`${base}/start`, { method: "POST" });
       setAuth(next);
       if (next.phase === "succeeded") await refresh();
+      else if (next.phase === "waiting" && next.authorizationUrl) await openExternalLink(next.authorizationUrl);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : failed);
     } finally { setBusy(false); }
@@ -101,14 +111,14 @@ export function EngineBrowserSignIn({ instanceId, autoStart = false, onDone }: {
     void start();
   }, [autoStart]);
 
-  const startLabel = busy ? t("engineSetup.engineBrowser.starting")
+  const startLabel = busy ? copy.starting
     : auth || error ? t("engineSetup.device.tryAgain")
-    : t("engineSetup.engineBrowser.start");
+    : copy.start;
 
   if (auth && auth.phase !== "waiting") {
-    const label = auth.phase === "succeeded" ? t("engineSetup.engineBrowser.connected")
+    const label = auth.phase === "succeeded" ? copy.connected
       : auth.phase === "cancelled" ? t("engineSetup.engineBrowser.cancelled")
-      : auth.phase === "expired" ? t("engineSetup.engineBrowser.expired")
+      : auth.phase === "expired" ? copy.expired
       : auth.message || failed;
     return (
       <div data-engine-browser-sign-in className="mt-3 space-y-2">
@@ -138,6 +148,18 @@ export function EngineBrowserSignIn({ instanceId, autoStart = false, onDone }: {
           <p role="status" className="flex items-center gap-1.5 text-[12px] text-ink-secondary">
             <Loader2 size={12} className="animate-spin" /> {t("engineSetup.engineBrowser.waiting")}
           </p>
+          {auth.authorizationUrl && (
+            <a
+              href={auth.authorizationUrl}
+              onClick={(event) => {
+                event.preventDefault();
+                void openExternalLink(auth.authorizationUrl!);
+              }}
+              className="flex items-center justify-center gap-1.5 rounded-lg bg-control px-3 py-2 text-[12px] font-semibold text-ink hover:bg-raised-hover"
+            >
+              {t("engineSetup.engineBrowser.openLink")} <ExternalLink size={13} />
+            </a>
+          )}
           {auth.expiresAt && Number.isFinite(Date.parse(auth.expiresAt)) && (
             <p className="text-[11px] text-ink-secondary">{t("engineSetup.engineBrowser.expires", { time: new Date(auth.expiresAt).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" }) })}</p>
           )}

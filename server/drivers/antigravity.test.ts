@@ -330,6 +330,37 @@ createInterface({ input: process.stdin }).on('line', line => {
       controller.cancel();
     }
   });
+
+  it("reports the Google link and the sign-in outcome through the status endpoint", async () => {
+    const fake = fakeRuntime();
+    const url = "https://accounts.google.com/o/oauth2/v2/auth?response_type=code&state=fixture&redirect_uri=http%3A%2F%2F127.0.0.1%3A54321%2F";
+    writeFileSync(fake.executable, `#!/usr/bin/env node
+import { createInterface } from 'node:readline';
+createInterface({ input: process.stdin }).on('line', line => {
+  const message = JSON.parse(line);
+  if (message.method === 'authenticate') {
+    console.error(${JSON.stringify(ANTIGRAVITY_AUTH_PREFIX + url)});
+    setTimeout(() => console.log(JSON.stringify({ jsonrpc: '2.0', id: message.id, result: {} })), 50);
+  } else console.log(JSON.stringify({ jsonrpc: '2.0', id: message.id, result: {} }));
+});
+`);
+    const runtime = await resolveAntigravityRuntime(fake.executable);
+    const profile = await prepareAntigravityProfile({ instanceId: "auth-status", runtime, baseDir: fake.directory });
+    const controller = new AntigravityAuthController();
+    try {
+      const flow = await controller.start(runtime, profile);
+      expect(await controller.get(flow.flowId!)).toMatchObject({
+        phase: "waiting",
+        flowId: flow.flowId,
+        authorizationUrl: url,
+      });
+      await vi.waitFor(async () => {
+        expect((await controller.get(flow.flowId!)).phase).toBe("succeeded");
+      });
+    } finally {
+      controller.cancel();
+    }
+  });
 });
 
 describe("stopping the runtime before touching its files", () => {
