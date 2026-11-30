@@ -21,6 +21,7 @@ import { endedBeforeReload, forgetEndedSession } from "./lib/session-ended";
 import { signInGateShown } from "./lib/sign-in-gate";
 import { startDesktopLaunchMarks } from "./lib/launch-marks";
 import { serverFetch } from "./lib/relay-server";
+import { registerPwaServiceWorker } from "./lib/pwa-register";
 import "./styles.css";
 
 // Before first paint; settleInterfaceMode must run before applySkin writes omb-skin.
@@ -31,6 +32,7 @@ applySoftwareRendering();
 applyChatWidth(readChatWidth());
 startTheme();
 const pageLanguage = loadPageLanguage();
+registerPwaServiceWorker();
 
 // The app is its own chunk, so these pages don't parse it. Everywhere else its fetch starts now, alongside the session
 // read, instead of after it. A failed fetch renders as a throw, so PageBoundary offers a reload.
